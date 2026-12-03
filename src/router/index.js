@@ -1,3 +1,4 @@
+import { beginRegistrationLoading } from "src/services/registrationLoading";
 import { route } from "quasar/wrappers";
 import { Cookies } from "quasar";
 import {
@@ -39,35 +40,47 @@ export default route(function (/* { store, ssrContext } */) {
     routes,
     history: createHistory(import.meta.env.QUASAR_VUE_ROUTER_BASE),
   });
-  Router.beforeEach(async (to) => {
-    const { verifyLogged } = useAuth();
-    const { tokenName } = useCookies();
-    let home =
-      to.name == "home"
-        ? "Gestão de Investimentos e Serviços Financeiros"
-        : to.name;
-    document.title =
-      to.name != undefined
-        ? `Strategy Analytics -  ${home}`
-        : "Strategy Analytics";
-    if (to.meta?.auth) {
-      const authenticated = await verifyLogged();
-      if (!authenticated)
-        return {
-          name: "login",
-          query: to.path.startsWith("/cadastro/") ? { next: to.path } : {},
-        };
-    }
+  Router.beforeEach(async (to, from) => {
+    const registration =
+      [to.path, from?.path, to.query?.next].some(
+        (path) =>
+          typeof path === "string" && /^(?:\/dev)?\/cadastro\//.test(path),
+      ) || to.name === "register";
+    const finishLoading = registration
+      ? beginRegistrationLoading("Carregando cadastro…")
+      : () => {};
+    try {
+      const { verifyLogged } = useAuth();
+      const { tokenName } = useCookies();
+      let home =
+        to.name == "home"
+          ? "Gestão de Investimentos e Serviços Financeiros"
+          : to.name;
+      document.title =
+        to.name != undefined
+          ? `Strategy Analytics -  ${home}`
+          : "Strategy Analytics";
+      if (to.meta?.auth) {
+        const authenticated = await verifyLogged();
+        if (!authenticated)
+          return {
+            name: "login",
+            query: to.path.startsWith("/cadastro/") ? { next: to.path } : {},
+          };
+      }
 
-    //verificando se o usuário esta logado evitar logar duplicado
-    if (to.name == "login") {
-      if (Cookies.has(tokenName) && (await verifyLogged()))
-        return registrationLoginDestination(
-          useUserStore().data?.id,
-          to.query.next,
-        );
+      //verificando se o usuário esta logado evitar logar duplicado
+      if (to.name == "login") {
+        if (Cookies.has(tokenName) && (await verifyLogged()))
+          return registrationLoginDestination(
+            useUserStore().data?.id,
+            to.query.next,
+          );
+      }
+      return true;
+    } finally {
+      finishLoading();
     }
-    return true;
   });
 
   Router.afterEach((to, from, failure) => {

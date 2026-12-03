@@ -69,6 +69,7 @@
   </q-form>
 </template>
 <script setup>
+import { beginRegistrationLoading } from "src/services/registrationLoading";
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import LabelField from "src/system/components/form/LabelField.vue";
 import { inputWhite } from "src/Utils/ViewInput";
@@ -120,18 +121,29 @@ const fieldStyle = {
   "hide-bottom-space": true,
   "no-error-icon": true,
 };
+let finishLoading = () => {};
 const confirm = async () => {
-  if (await confirmation.confirm()) emit("confirmed");
-  else if (codeError.value) {
-    await nextTick();
-    codeInput.value?.focus();
+  if (confirming.value || confirmed.value) return;
+  const finish = beginRegistrationLoading("Confirmando seu e-mail…", 1);
+  finishLoading = finish;
+  try {
+    if (await confirmation.confirm()) emit("confirmed");
+    else if (codeError.value) {
+      await nextTick();
+      codeInput.value?.focus();
+    }
+  } finally {
+    finish();
   }
 };
 const back = () => {
   code.value = "";
   emit("back");
 };
-onBeforeUnmount(confirmation.dispose);
+onBeforeUnmount(() => {
+  finishLoading();
+  confirmation.dispose();
+});
 </script>
 <style scoped>
 .registration-email {

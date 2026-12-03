@@ -10,7 +10,8 @@
   </div>
 </template>
 <script setup>
-import { ref } from "vue";
+import { beginRegistrationLoading } from "src/services/registrationLoading";
+import { ref, onBeforeUnmount } from "vue";
 import { useRouter } from "vue-router";
 import RegistrationShell from "src/system/components/registration/RegistrationShell.vue";
 import RegistrationEmailStep from "src/system/components/registration/RegistrationEmailStep.vue";
@@ -27,22 +28,33 @@ const back = () => {
   registrationCredentials.password = "";
   router.push("/cadastro/etapa-1");
 };
+let finishLoading = () => {};
+onBeforeUnmount(() => finishLoading());
 const confirmed = async () => {
-  const password = registrationCredentials.password;
-  registrationCredentials.password = "";
-  if (password) {
-    const success = await auth(
-      { person: registrationContext.email || pendingEmail.value, password },
-      { path: "/cadastro/etapa-3" },
-    );
-    if (!success)
+  const finish = beginRegistrationLoading("Abrindo seu cadastro…", 1);
+  finishLoading = finish;
+  try {
+    const password = registrationCredentials.password;
+    registrationCredentials.password = "";
+    if (password) {
+      const success = await auth(
+        { person: registrationContext.email || pendingEmail.value, password },
+        { path: "/cadastro/etapa-3" },
+      );
+      if (!success)
+        await router.push({
+          name: "login",
+          query: { next: "/cadastro/etapa-3" },
+        });
+    } else {
+      notice.value = "E-mail confirmado. Entre na sua conta para continuar.";
       await router.push({
         name: "login",
         query: { next: "/cadastro/etapa-3" },
       });
-  } else {
-    notice.value = "E-mail confirmado. Entre na sua conta para continuar.";
-    await router.push({ name: "login", query: { next: "/cadastro/etapa-3" } });
+    }
+  } finally {
+    finish();
   }
 };
 </script>

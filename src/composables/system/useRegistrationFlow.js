@@ -1,3 +1,4 @@
+import { beginRegistrationLoading } from "src/services/registrationLoading";
 import { registrationFailure } from "src/services/registrationFailure";
 import { getOnboardingConsents } from "src/services/registrationConsents";
 import { currentProfilePatch } from "src/services/profileEdit";
@@ -96,9 +97,11 @@ const optionalProfile = async (read) => {
 const documentReadNeedsProfile = (error) => {
   if (error?.response?.status !== 403) return false;
   const body = error.response.data;
-  return body?.data?.blockingCode === "ProfileIncomplete" ||
+  return (
+    body?.data?.blockingCode === "ProfileIncomplete" ||
     body?.blockingCode === "ProfileIncomplete" ||
-    body?.errors?.some((item) => item.code === "ProfileIncomplete");
+    body?.errors?.some((item) => item.code === "ProfileIncomplete")
+  );
 };
 const message = (error) => {
   const status = error?.response?.status;
@@ -130,9 +133,20 @@ export function useRegistrationFlow(step) {
     catalog = ref({}),
     documentCatalog = ref({});
   let active = true;
+  const loadingOperations = new Set();
+  const startLoading = (text, priority = 0) => {
+    const stop = beginRegistrationLoading(text, priority);
+    const finish = () => {
+      stop();
+      loadingOperations.delete(finish);
+    };
+    loadingOperations.add(finish);
+    return finish;
+  };
   const completedProfessionalWrites = new Map();
   onBeforeUnmount(() => {
     active = false;
+    for (const finish of [...loadingOperations]) finish();
   });
   const notify = (text) => {
     if (active) registrationContext.notices[step] = text;
@@ -376,6 +390,10 @@ export function useRegistrationFlow(step) {
   const save = async (confirmation) => {
     if (busy.value) return;
     busy.value = true;
+    const finishLoading = startLoading(
+      step === 7 ? "Enviando cadastro…" : "Salvando seus dados…",
+      1,
+    );
     notify("");
     try {
       if (!ready.value) await load();
@@ -739,10 +757,12 @@ export function useRegistrationFlow(step) {
       notify(message(error));
     } finally {
       busy.value = false;
+      finishLoading();
     }
   };
   onMounted(async () => {
     busy.value = true;
+    const finishLoading = startLoading("Carregando seus dados…");
     try {
       await load();
     } catch (error) {
@@ -753,6 +773,7 @@ export function useRegistrationFlow(step) {
       notify(message(error));
     } finally {
       busy.value = false;
+      finishLoading();
     }
   });
   return { busy, ready, revision, catalog, documentCatalog, save };

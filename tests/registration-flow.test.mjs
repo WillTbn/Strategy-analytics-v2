@@ -20,7 +20,7 @@ const testContext = vm.createContext({ Date });
 async function harness({ allowWrites = false } = {}) {
   const writes = [],
     destinations = [];
-  const mounted = [];
+  const mounted = [], unmounted = [], loadingPending = new Set();
   let sessionVersion = 0;
   const drafts = {
     personalPreviewDraft: ref(newRegistrationPersonal()),
@@ -56,6 +56,10 @@ async function harness({ allowWrites = false } = {}) {
     },
   };
   const exports = {
+    beginRegistrationLoading: () => {
+      const token = Symbol(); loadingPending.add(token);
+      return () => loadingPending.delete(token);
+    },
     currentProfilePatch,
     ...pep,
     useUserStore: () => ({ data: { id: "user" } }),
@@ -63,13 +67,13 @@ async function harness({ allowWrites = false } = {}) {
     ref,
     reactive,
     onMounted: (fn) => mounted.push(fn),
-    onBeforeUnmount: () => {},
+    onBeforeUnmount: (fn) => unmounted.push(fn),
     useRouter: () => ({
       push: async (to) => destinations.push(to),
       replace: async (to) => destinations.push(to),
     }),
     useRoute: () => ({ params: {}, query: {} }),
-    getClientProfile: async () => profile,
+    getClientProfile: async () => { if (responses.profileRead) await responses.profileRead; return profile; },
     getPreferenceCatalog: async () => ({
       currencies: [
         { value: "BRL", label: "Real Brasileiro" },
@@ -182,6 +186,8 @@ async function harness({ allowWrites = false } = {}) {
   await mod.evaluate();
   return {
     ...drafts,
+    loadingPending,
+    unmount: () => unmounted.forEach(fn => fn()),
     responses,
     profile,
     writes,
@@ -584,4 +590,31 @@ test("deferred document read must succeed after saving address before sending an
   assert.deepEqual(h.writes.map(w => w.path), ["/api/v1/client/profile"]);
   assert.equal(h.destinations.length, 0);
   assert.match(h.state.notices[5], /dados digitados foram mantidos/);
+});
+
+
+test("slow registration load keeps feedback active and releases it on component disposal", async () => {
+  const h = await harness();
+  let release;
+  h.responses.profileRead = new Promise(resolve => { release = resolve; });
+  const pending = h.mount(5);
+  assert.equal(h.loadingPending.size, 1);
+  h.unmount();
+  assert.equal(h.loadingPending.size, 0);
+  release();
+  const flow = await pending;
+  assert.equal(flow.busy.value, false);
+  assert.equal(flow.ready.value, false);
+  assert.equal(h.loadingPending.size, 0);
+});
+
+test("failed registration write closes feedback and restores usable buttons without navigating", async () => {
+  const h = await harness({ allowWrites: true });
+  const flow = await h.mount(4);
+  h.responses.failWrite = "/api/v1/client/profile/professional-profile";
+  await flow.save();
+  assert.equal(h.loadingPending.size, 0);
+  assert.equal(flow.busy.value, false);
+  assert.equal(h.destinations.length, 0);
+  assert.equal(h.employmentDraft.value.occupation, "Atividade existente");
 });

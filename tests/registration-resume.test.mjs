@@ -255,6 +255,7 @@ async function routerHarness() {
     },
   };
   const context = vm.createContext({ process: { env: {} }, document: {} });
+  const loadingPending = new Set();
   const modules = {
     "quasar/wrappers": { route: (fn) => fn },
     quasar: { Cookies: { has: () => true } },
@@ -272,6 +273,9 @@ async function routerHarness() {
       default: () => ({ tokenName: "SA_token" }),
     },
     "src/stores/user": { useUserStore: () => store },
+    "src/services/registrationLoading": { beginRegistrationLoading: () => {
+      const token = Symbol(); loadingPending.add(token); return () => loadingPending.delete(token);
+    } },
     "src/services/registrationResume": {
       registrationLoginDestination: (id, next) =>
         registrationLoginDestination(id, next, storage),
@@ -311,6 +315,7 @@ async function routerHarness() {
     store,
     before,
     after,
+    loadingPending,
     expire: () => {
       authenticated = false;
     },
@@ -361,4 +366,13 @@ test("old progress migrates documents to 5 and employment to 4 without changing 
     storage.getItem("SA_registration_resume:v2:doc"),
     "/cadastro/etapa-5/br",
   );
+});
+
+
+test("registration route validation holds feedback until the guard resolves", async () => {
+  const h = await routerHarness();
+  const pending = h.before({ path: "/cadastro/etapa-5", meta: { auth: true }, query: {} }, { path: "/cadastro/etapa-4" });
+  assert.equal(h.loadingPending.size, 1);
+  await pending;
+  assert.equal(h.loadingPending.size, 0);
 });

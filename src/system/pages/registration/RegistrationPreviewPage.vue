@@ -19,6 +19,7 @@
   </div>
 </template>
 <script setup>
+import { beginRegistrationLoading } from "src/services/registrationLoading";
 import { ref, onBeforeUnmount } from "vue";
 import { useQuasar } from "quasar";
 import { useRouter } from "vue-router";
@@ -49,6 +50,7 @@ const router = useRouter(),
   notice = ref("");
 let attempt = null,
   active = true;
+let finishLoading = () => {};
 const submit = async (form) => {
   if (busy.value) return;
   busy.value = true;
@@ -58,6 +60,8 @@ const submit = async (form) => {
     signature = JSON.stringify(payload);
   if (!attempt || attempt.signature !== signature)
     attempt = { signature, key: crypto.randomUUID() };
+  const finish = beginRegistrationLoading("Criando sua conta…", 1);
+  finishLoading = finish;
   try {
     const result = await register(payload, attempt.key);
     if (!active) return;
@@ -91,10 +95,12 @@ const submit = async (form) => {
     notifyError(notice.value);
   } finally {
     busy.value = false;
+    finish();
   }
 };
 onBeforeUnmount(() => {
   active = false;
+  finishLoading();
   attempt = null;
 });
 </script>
