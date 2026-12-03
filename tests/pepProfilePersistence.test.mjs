@@ -43,6 +43,7 @@ const profile = {
 };
 test("archived secondary phone stays absent in display, draft and all replacement payloads", () => {
   assert.equal(secondaryProfilePhone(profile), null);
+  assert.equal(secondaryProfilePhone({contacts:null}), null);
   assert.equal(activeProfileContacts(profile.contacts).length, 1);
   assert.equal(basicProfileDraft(profile).secondaryPhone, "");
   assert.equal(currentProfilePatch(profile).contacts.length, 1);

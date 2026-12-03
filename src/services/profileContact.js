@@ -1,5 +1,5 @@
 export const activeProfileContacts = (rows = []) =>
-  rows.filter(
+  (rows || []).filter(
     (row) => (!row.status || row.status === "Active") && !row.archivedAtUtc,
   );
 export const secondaryProfilePhone = (profile) => {
