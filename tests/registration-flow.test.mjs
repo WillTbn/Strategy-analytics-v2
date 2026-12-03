@@ -93,8 +93,10 @@ async function harness({ allowWrites = false } = {}) {
       );
     },
     registrationFailure,
-    getClientDocumentOverview: async () =>
-      responses.documentOverview || { sections: [] },
+    getClientDocumentOverview: async () => {
+      if (responses.documentOverview instanceof Error) throw responses.documentOverview;
+      return responses.documentOverview || { sections: [] };
+    },
     getClientProfessionalProfile: read("professional"),
     getClientFinancialProfile: read("financial"),
     getClientTrustedContacts: read("contacts"),
@@ -532,4 +534,54 @@ test("an already locked submitted registration is never submitted twice", async 
   await flow.save({ truthfulnessConfirmed: true });
   assert.equal(h.writes.length, 0);
   assert.equal(h.destinations.at(-1), "/cadastro/enviado");
+});
+
+
+for (const kind of ["No", "Holder", "Related"]) {
+  test(`new ${kind} PEP registration can enter address step before document access is unlocked`, async () => {
+    const h = await harness();
+    h.profile.personalDetails = {
+      isPoliticallyExposed: kind === "Holder",
+      isRelatedToPoliticallyExposedPerson: kind === "Related",
+    };
+    h.profile.addresses = [];
+    h.responses.documentOverview = Object.assign(new Error("incomplete"), {
+      response: { status: 403, data: { data: { blockingCode: "ProfileIncomplete" } } },
+    });
+    const flow = await h.mount(5);
+    assert.equal(flow.ready.value, true, "document read cannot hide the address form needed to complete the profile");
+    assert.ok(h.documentDrafts.br);
+    assert.equal(h.writes.length, 0);
+    assert.equal(h.state.notices[5] || "", "");
+  });
+}
+
+
+for (const error of [
+  Object.assign(new Error("unavailable"), { response: { status: 503 } }),
+  Object.assign(new Error("forbidden"), { response: { status: 403, data: { data: { blockingCode: "DocumentLevelInsufficient" } } } }),
+]) {
+  test(`document overview ${error.response.status} is not treated as an incomplete-profile prerequisite`, async () => {
+    const h = await harness();
+    h.responses.documentOverview = error;
+    const flow = await h.mount(5);
+    assert.equal(flow.ready.value, false);
+    assert.equal(h.writes.length, 0);
+  });
+}
+
+test("deferred document read must succeed after saving address before sending any file", async () => {
+  const h = await harness({ allowWrites: true });
+  h.responses.documentOverview = Object.assign(new Error("incomplete"), {
+    response: { status: 403, data: { data: { blockingCode: "ProfileIncomplete" } } },
+  });
+  const flow = await h.mount(5);
+  assert.equal(flow.ready.value, true);
+  Object.assign(h.documentDrafts.br.values, { street: "Rua Fictícia QA", city: "Cidade de Teste", number: "100" });
+  h.responses.documentOverview = Object.assign(new Error("unavailable"), { response: { status: 503 } });
+  await flow.save();
+  assert.equal(flow.ready.value, true, "retain usable form on a subsequent read failure");
+  assert.deepEqual(h.writes.map(w => w.path), ["/api/v1/client/profile"]);
+  assert.equal(h.destinations.length, 0);
+  assert.match(h.state.notices[5], /dados digitados foram mantidos/);
 });

@@ -16,21 +16,20 @@
         :busy="busy"
         :catalog="documentCatalog"
         @validated="save"
-        @back="
-          router.push(
-            route.query.review === '1'
-              ? '/cadastro/etapa-7'
-              : '/cadastro/etapa-4',
-          )
-        "
+        @back="goBack"
       />
-      <p v-else role="alert">
-        {{
-          busy
-            ? "Carregando seus dados…"
-            : "Não foi possível carregar esta variação. Confira o país de residência da conta."
-        }}
-      </p></registration-shell
+      <div v-else>
+        <p role="alert">
+          {{
+            busy
+              ? "Carregando seus dados…"
+              : !config
+                ? "Não foi possível carregar esta variação. Confira o país de residência da conta."
+                : "Não foi possível carregar os dados desta etapa. Volte para revisar o cadastro."
+          }}
+        </p>
+        <q-btn v-if="!busy" flat no-caps label="Voltar" @click="goBack" />
+      </div></registration-shell
     >
   </div>
 </template>
@@ -54,6 +53,9 @@ import {
 const { busy, ready, revision, documentCatalog, save } = useRegistrationFlow(5);
 const route = useRoute(),
   router = useRouter();
+const goBack = () => router.push(
+  route.query.review === "1" ? "/cadastro/etapa-7" : "/cadastro/etapa-4",
+);
 const variant = computed(
   () => route.params.variant || activeDocumentVariant.value || "br",
 );

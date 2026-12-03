@@ -91,6 +91,15 @@ const optionalProfile = async (read) => {
     throw error;
   }
 };
+// A first address is entered on this step, but document reads may require it.
+// Only this explicit prerequisite may be deferred; other failures remain errors.
+const documentReadNeedsProfile = (error) => {
+  if (error?.response?.status !== 403) return false;
+  const body = error.response.data;
+  return body?.data?.blockingCode === "ProfileIncomplete" ||
+    body?.blockingCode === "ProfileIncomplete" ||
+    body?.errors?.some((item) => item.code === "ProfileIncomplete");
+};
 const message = (error) => {
   const status = error?.response?.status;
   if (status === 401) return "Entre na sua conta para continuar o cadastro.";
@@ -259,15 +268,17 @@ export function useRegistrationFlow(step) {
       }
       if (step === 5 && !hydrated.has(`document-mode:${variant}`)) {
         const result = results[documentOverviewIndex];
-        if (result?.status !== "fulfilled")
+        if (result?.status === "fulfilled") {
+          restoreRegistrationUploadMode(documentDrafts[variant], result.value);
+          hydrated.add(`document-mode:${variant}`);
+        } else if (!documentReadNeedsProfile(result?.reason)) {
           throw (
             result?.reason ||
             new Error(
               "Não foi possível conferir os arquivos já enviados. Tente novamente.",
             )
           );
-        restoreRegistrationUploadMode(documentDrafts[variant], result.value);
-        hydrated.add(`document-mode:${variant}`);
+        }
       }
       documentCatalog.value = {
         region: registrationRegionOptions(
@@ -449,6 +460,13 @@ export function useRegistrationFlow(step) {
           ),
         );
         notify("Endereço e filiação salvos. Conferindo os documentos.");
+        if (!hydrated.has(`document-mode:${variant}`)) {
+          const overview = await getClientDocumentOverview();
+          assertClientSessionCurrent(session);
+          if (!active) return;
+          restoreRegistrationUploadMode(draft, overview);
+          hydrated.add(`document-mode:${variant}`);
+        }
         const types = await listClientDocumentTypes();
         const code =
           draft.type === "Passaporte"
