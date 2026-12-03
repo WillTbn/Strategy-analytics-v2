@@ -13,7 +13,11 @@
         :key="index"
       >
         <q-item-section top avatar>
-          <q-toggle v-model="highPerfomance.regions" :val="item.value" :aria-label="item.label" />
+          <q-toggle
+            v-model="highPerfomance.regions"
+            :val="item.value"
+            :aria-label="item.label"
+          />
         </q-item-section>
         <q-item-section>
           <q-item-label>
@@ -51,12 +55,12 @@
 <script setup>
 import { defineComponent } from "vue";
 import { useInvestmentStore } from "src/stores/investments";
-import {storeToRefs} from "pinia";
+import { storeToRefs } from "pinia";
 
 defineComponent({
   name: "StepFiveHighPerfomance",
 });
-const {highPerfomance}=storeToRefs(useInvestmentStore());
+const { highPerfomance } = storeToRefs(useInvestmentStore());
 const list = [
   {
     label: "EUA",
@@ -161,10 +165,14 @@ const list = [
 
 <style scoped>
 .list-type-control {
-  max-height: min(1000px,60dvh);
+  max-height: min(1000px, 60dvh);
   overflow: auto;
 }
 .icon-control {
-  width: 1.5rem;
+  width: auto;
+  height: 17px;
+  max-width: 28px;
+  object-fit: contain;
+  flex: none;
 }
 </style>

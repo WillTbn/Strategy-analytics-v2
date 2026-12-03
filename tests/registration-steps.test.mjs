@@ -77,7 +77,10 @@ test("registration screens ship in homologation builds and preserve the existing
   );
   for (const dev of [false, true]) {
     const context = vm.createContext({ process: { env: { DEV: dev } } });
-    const module = new vm.SourceTextModule(source, { context });
+    const module = new vm.SourceTextModule(source, {
+      context,
+      initializeImportMeta(meta) { meta.env = { DEV: dev }; },
+    });
     await module.link(() => {
       throw new Error("No eager route imports expected");
     });

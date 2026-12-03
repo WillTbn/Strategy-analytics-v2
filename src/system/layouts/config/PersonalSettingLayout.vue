@@ -174,6 +174,14 @@
               ><img src="/system/profile-edit/calendar.svg" alt=""
             /></template>
           </q-input>
+          <profile-phone-field
+            v-else-if="field.key === 'phone' || field.key === 'secondaryPhone'"
+            v-model="draft[field.key]"
+            :original="phoneBaseline[field.key]"
+            :label="field.title"
+            :disabled="saving"
+            @verified="verifiedPhones[field.key] = $event"
+          />
           <component
             v-else
             :is="
@@ -226,6 +234,8 @@
 <script setup>
 import { computed, reactive, ref } from "vue";
 import { QInput } from "quasar";
+import ProfilePhoneField from "src/system/components/setting/ProfilePhoneField.vue";
+import { normalizePhoneNumber } from "src/services/phoneVerification";
 import MoneyInput from "src/system/components/form/MoneyInput.vue";
 import { saveProfileJob, profileJobChanges } from "src/services/profileJobEdit";
 import useClientProfile from "src/composables/system/useClientProfile";
@@ -312,6 +322,7 @@ const fieldClass = (section, key) => {
     birthDate: 4,
     email: 6,
     phone: 6,
+    secondaryPhone: 6,
     motherName: 6,
     fatherName: 6,
   };
@@ -341,6 +352,8 @@ let original = "",
   fullProfile = null,
   jobBaseline = null,
   trustedBaseline = null;
+const phoneBaseline = reactive({ phone: "", secondaryPhone: "" });
+const verifiedPhones = reactive({ phone: "", secondaryPhone: "" });
 const changed = computed(() => JSON.stringify(draft) !== original);
 const discard = () => {
   if (saving.value) return;
@@ -363,6 +376,7 @@ const sections = computed(() => [
       f("birthDate", "Data de Nascimento", "date"),
       f("email", "Email", "email"),
       f("phone", "Celular"),
+      f("secondaryPhone", "Celular Secundário (opcional)"),
       f("motherName", "Nome Completo da Mãe"),
       f("fatherName", "Nome Completo do Pai"),
     ],
@@ -473,6 +487,12 @@ const edit = async (section) => {
       };
     Object.keys(draft).forEach((key) => delete draft[key]);
     Object.assign(draft, values);
+    if (section.key === "basic") {
+      for (const key of ["phone", "secondaryPhone"]) {
+        phoneBaseline[key] = values[key] || "";
+        verifiedPhones[key] = "";
+      }
+    }
     original = JSON.stringify(draft);
     editing.value = section.key;
   } catch (error) {
@@ -490,8 +510,20 @@ const save = async (section) => {
   saveError.value = "";
   const session = captureClientSession();
   try {
-    if (section.key === "basic")
+    if (section.key === "basic") {
+      for (const key of ["phone", "secondaryPhone"]) {
+        const number = normalizePhoneNumber(draft[key]);
+        if (
+          number !== normalizePhoneNumber(phoneBaseline[key]) &&
+          !(key === "secondaryPhone" && !number) &&
+          verifiedPhones[key] !== number
+        )
+          throw new Error(
+            "Confirme o novo celular por código antes de salvar. O número anterior foi preservado.",
+          );
+      }
       await updateClientProfile(basicProfilePatch(fullProfile, draft));
+    }
     if (section.key === "location")
       await updateClientProfile(locationProfilePatch(fullProfile, draft));
     if (section.key === "job") {

@@ -130,6 +130,10 @@ export function profileFields(
     field("Data de Nascimento", profileDate(summary.birthDate)),
     field("Email", profileContactText(summary.primaryEmail)),
     field("Celular", profileContactText(summary.mobilePhone)),
+    field(
+      "Celular Secundário",
+      profileContactText(summary.secondaryMobilePhone),
+    ),
     field("Nome Completo da Mãe", text(personal.motherName)),
     field("Nome Completo do Pai", text(personal.fatherName)),
   ];

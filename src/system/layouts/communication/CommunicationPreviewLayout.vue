@@ -3,7 +3,7 @@
     <q-card class="bg-transparent q-pa-md">
       <div class="col-12">
         <h2 class="text-h7">
-          Comunicação
+          Comunicações
           <q-btn
             outline
             color="primary"
@@ -20,7 +20,12 @@
         </h2>
       </div>
       <div class="">
-        <communication-layout :preview="true" />
+        <communication-directory
+          v-if="state"
+          :state="state"
+          preview
+          :draft="{}"
+        /><communication-layout v-else :preview="true" />
       </div>
     </q-card>
   </div>
@@ -29,6 +34,8 @@
 <script setup>
 import { IconWindowMaximize } from "@tabler/icons-vue";
 import { defineComponent } from "vue";
+import CommunicationDirectory from "./CommunicationDirectory.vue";
+defineProps({ state: { type: Object, default: null } });
 import CommunicationLayout from "./CommunicationLayout.vue";
 defineComponent({
   name: "CommunicationPreviewLayout",
@@ -38,5 +45,21 @@ const emit = defineEmits(["left"]);
 </script>
 
 <style scoped>
-/* Seus estilos aqui */
+.communication-preview-layout > .q-card {
+  padding: 24px;
+  border: 1px solid #efefef29;
+  border-radius: 8px;
+  background: linear-gradient(
+    185deg,
+    #0000003d,
+    #00000014 51%,
+    #0000000a
+  ) !important;
+}
+.communication-preview-layout h2 {
+  font:
+    700 24px/1.5 Inter,
+    sans-serif;
+  margin: 0 0 24px;
+}
 </style>

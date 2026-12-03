@@ -3,28 +3,32 @@
     <div class="col">
       <label-form textLabel="Valor à investir (R$)">
         <q-input
-          input-class="text-white"
-          color="white"
-          bg-color="secondary"
-          aria-label="Valor da aplicação" inputmode="decimal" v-model="highPerfomance.amount"
+          input-class="text-dark"
+          color="primary"
+          bg-color="white"
+          aria-label="Valor da aplicação"
+          inputmode="decimal"
+          v-model="highPerfomance.amount"
           lazy-rules
           dense
           :rules="[(val) => (val && val.length > 0) || 'Campo obrigatório.']"
-          standout
+          outlined
         />
       </label-form>
     </div>
     <div class="col">
       <label-form textLabel="Valor Médio de Aportes Mensais (R$)">
         <q-input
-          input-class="text-white"
-          color="white"
-          bg-color="secondary"
-          aria-label="Valor dos aportes mensais" inputmode="decimal" v-model="highPerfomance.amount_mensal"
+          input-class="text-dark"
+          color="primary"
+          bg-color="white"
+          aria-label="Valor dos aportes mensais"
+          inputmode="decimal"
+          v-model="highPerfomance.amount_mensal"
           lazy-rules
           dense
           :rules="[(val) => (val && val.length > 0) || 'Campo obrigatório.']"
-          standout
+          outlined
         />
       </label-form>
     </div>

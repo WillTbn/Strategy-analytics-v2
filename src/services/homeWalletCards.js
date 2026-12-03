@@ -32,3 +32,32 @@ export function homeWalletCardAmounts(home) {
   }
   return result;
 }
+
+// Only an explicitly empty asset listing can establish zero patrimony when
+// the home projection omits it. An unavailable request is never a zero.
+export function withConfirmedEmptyHome(home, assets) {
+  const wallets = home?.wallets;
+  if (
+    home?.access?.financialStatus !== "Available" ||
+    wallets?.status !== "Available" ||
+    !Array.isArray(assets) ||
+    assets.length !== 0 ||
+    home?.contracts?.status !== "Available" ||
+    Number(home.contracts.totalItems) !== 0 ||
+    ![wallets.deposit, wallets.strategy].every(
+      (metric) => metric?.status === "Available" && numeric(metric.value) === 0,
+    ) ||
+    [wallets.patrimony, wallets.total].some(
+      (metric) => metric?.status === "Available" && numeric(metric.value) !== 0,
+    )
+  )
+    return home;
+  return {
+    ...home,
+    wallets: {
+      ...wallets,
+      patrimony: { status: "Available", value: 0 },
+      total: { status: "Available", value: 0 },
+    },
+  };
+}

@@ -45,20 +45,19 @@
                 : Number(contract.myParticipation.allocatedAmount)
             "
             icon="IconFileDollar"
+            :mini-series="
+              presentations[contract.id]?.performance?.absolute || []
+            "
+            :current-balance="presentations[contract.id]?.currentBalance"
+            :profit-distribution-balance="
+              presentations[contract.id]?.nextAmount
+            "
+            :distribution-date="presentations[contract.id]?.nextDate"
             :isActive="contract.id === contractSection"
             @select="contractSelect(contract.id)"
             @closed="contractSection = null"
           >
-            <div class="row justify-between q-gutter-sm">
-              <div class="col-6 styleTool q-pa-md">
-                <p class="q-ma-none">Evolução do contrato indisponível.</p>
-              </div>
-              <div class="col styleTool row justify-center items-center">
-                <p class="q-pa-md q-ma-none">
-                  Composição do contrato indisponível.
-                </p>
-              </div>
-            </div>
+            <home-contract-charts :model="presentations[contract.id] || {}" />
           </contract-section>
         </resource-state>
       </div>
@@ -71,6 +70,7 @@
 </template>
 
 <script setup>
+import HomeContractCharts from "src/system/components/wallet/HomeContractCharts.vue";
 import { ref } from "vue";
 import ContractSection from "src/system/components/wallet/ContractSection.vue";
 import PublicityCard from "src/system/components/PublicityCard.vue";
@@ -79,7 +79,10 @@ import { useStoreLayout } from "src/stores/layoutStore";
 import { storeToRefs } from "pinia";
 import HomeEmptyState from "src/system/components/wallet/HomeEmptyState.vue";
 import { contractsAreEmpty } from "src/services/homePresentation";
-defineProps({ state: { type: Object, required: true } });
+defineProps({
+  state: { type: Object, required: true },
+  presentations: { type: Object, default: () => ({}) },
+});
 defineEmits(["retry"]);
 const { dashboard } = storeToRefs(useStoreLayout());
 const contractSection = ref(null);
@@ -89,6 +92,52 @@ const contractSelect = (id) => {
 </script>
 
 <style scoped>
+.resume-contracts-layout {
+  gap: 40px;
+  flex-wrap: nowrap;
+  margin: 40px 0;
+  align-items: stretch;
+}
+.resume-contracts-layout > .q-card {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  padding: 24px;
+  border: 1px solid #efefef29;
+  border-radius: 8px;
+  background: linear-gradient(
+    188deg,
+    #0000003d,
+    #00000014 51%,
+    #0000000a
+  ) !important;
+}
+.resume-contracts-layout > .publicity-card {
+  flex: 0 0 340px;
+}
+.resume-contracts-layout h2 {
+  margin: 0 0 24px;
+  font:
+    700 24px/1.5 Inter,
+    sans-serif;
+}
+@media (max-width: 1400px) {
+  .resume-contracts-layout {
+    gap: 24px;
+  }
+  .resume-contracts-layout > .publicity-card {
+    flex-basis: 260px;
+  }
+}
+@media (max-width: 1023px) {
+  .resume-contracts-layout {
+    flex-wrap: wrap;
+  }
+  .resume-contracts-layout > .publicity-card {
+    flex-basis: 100%;
+  }
+}
+
 .card-wallet {
   max-height: 680px;
   overflow-y: auto;
@@ -104,6 +153,15 @@ const contractSelect = (id) => {
   .resume-contracts-layout :deep(.publicity-card .q-img) {
     min-height: 180px;
     flex: 0 0 180px;
+  }
+}
+@media (max-width: 599px) {
+  .card-wallet {
+    max-height: none;
+    overflow: visible;
+  }
+  .resume-contracts-layout > .q-card {
+    padding: 16px;
   }
 }
 </style>

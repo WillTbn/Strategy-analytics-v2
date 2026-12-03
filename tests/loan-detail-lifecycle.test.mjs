@@ -54,6 +54,7 @@ async function harness({ popupAllowed = true } = {}) {
   const stubs = {
     "src/services/loanSummaryPresentation": {
       loanProcessLabel: (v) => v || "—",
+      loanInterestText: (v) => v == null ? "" : String(v) + "%",
     },
     vue: {
       computed: Vue.computed,

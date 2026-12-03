@@ -77,7 +77,13 @@
             "
             v-bind="selectStyle"
             :aria-label="index ? `Nacionalidade ${index + 1}` : 'Nacionalidade'"
-            :options="availableNationalities(catalog.nationalities || [], form.nationalities, index)"
+            :options="
+              availableNationalities(
+                catalog.nationalities || [],
+                form.nationalities,
+                index,
+              )
+            "
             :disable="busy"
             :error="
               !!errors.nationalities && index === form.nationalities.length - 1
@@ -154,7 +160,7 @@
         unelevated
         class="registration-personal__submit"
         :disable="busy"
-        :loading="busy"
+        :aria-busy="busy"
         ><span class="registration-personal__icon"
           ><img src="/system/icons/auth/enter.svg" alt="" /></span
         ><span>Continuar</span></q-btn

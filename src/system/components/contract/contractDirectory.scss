@@ -252,9 +252,20 @@
   margin-left: 8px;
 }
 .contract-directory-empty {
-  padding: 32px 0;
+  padding: 80px 16px;
   text-align: center;
   color: #bdbdbd;
+}
+.contract-directory-empty h3 {
+  color: #fff;
+  font-size: 20px;
+  line-height: 1.35;
+  margin: 16px 0 12px;
+}
+.contract-directory-empty p {
+  font-size: 17px;
+  line-height: 1.35;
+  margin: 0 0 16px;
 }
 .contract-directory-error {
   font-size: 14px;

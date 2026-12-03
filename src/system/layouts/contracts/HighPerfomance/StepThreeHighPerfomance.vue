@@ -7,13 +7,18 @@
       <p class="text-grey">
         Determina a forma como os valores serão investidos ao longo do tempo
       </p>
-      <div class="row justify-center">
-        <div class="col-12 row" v-for="(item, index) in list" :key="index">
+      <div class="application-options">
+        <div
+          class="application-option"
+          v-for="(item, index) in list"
+          :key="index"
+        >
           <div
             class="col-12 badge-perfomance q-mb-sm cursor-pointer"
             :class="{ 'border-primary': highPerfomance.modality == item.title }"
             @click.prevent="setMode(item.title)"
-            role="button" tabindex="0"
+            role="button"
+            tabindex="0"
             @keydown.enter="setMode(item.title)"
             @keydown.space.prevent="setMode(item.title)"
           >
@@ -68,11 +73,33 @@ const list = [
 ];
 
 const setMode = (item) => {
-
   storeInvestment.setHighPerfomanceModality(item);
 };
 </script>
 
 <style scoped>
-/* Seus estilos aqui */
+.application-options {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.application-option {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.application-option .badge-perfomance {
+  margin-bottom: 0;
+}
+.application-option :deep(.q-field__control) {
+  min-height: 40px;
+  height: 40px;
+  background: #fff;
+}
+.application-option :deep(.q-field__native) {
+  color: #1c1c1c !important;
+}
+.application-option :deep(.q-field__control:before) {
+  border-color: #dcdcdc;
+}
 </style>

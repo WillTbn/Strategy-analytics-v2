@@ -61,7 +61,7 @@ defineProps({
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 32px;
 }
 .registration-shell__logo {
@@ -81,6 +81,7 @@ defineProps({
 .registration-shell__card {
   width: min(760px, 100%);
   min-width: 0;
+  min-height: 640px;
   padding: 40px;
   border: 1px solid rgba(239, 239, 239, 0.16);
   border-radius: 16px;

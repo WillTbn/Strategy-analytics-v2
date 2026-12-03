@@ -41,7 +41,8 @@ export function createPhoneVerification(state, deps) {
         const result = await deps.request(number);
         if (!current()) return;
         if (result?.accepted !== true) {
-          state.error = "O envio não foi confirmado. Tente solicitar um novo código.";
+          state.error =
+            "O envio não foi confirmado. Tente solicitar um novo código.";
           return;
         }
         state.sentTo = number;
@@ -51,7 +52,8 @@ export function createPhoneVerification(state, deps) {
         if (!current()) return;
         state.code = "";
         if (result?.succeeded !== true) {
-          state.error = "Não foi possível validar o código. Confira o código mais recente ou solicite outro.";
+          state.error =
+            "Código incorreto ou vencido. Confira os números ou peça um novo código.";
           return;
         }
         state.message = "Celular confirmado. Atualizando seu progresso...";

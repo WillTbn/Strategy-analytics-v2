@@ -34,6 +34,9 @@
         <IconEye v-if="dashboard.view_wallet_value" /><IconEyeOff v-else />
       </q-btn>
       <br />
+      <b v-if="empty && !loading && !error" class="text-h6 text-weight-light">{{
+        dashboard.view_wallet_value ? "••••" : "(USD 0.00)"
+      }}</b>
       <b
         v-for="amount in empty
           ? []
@@ -49,12 +52,25 @@
       >
     </div>
     <div
-      style="width: 84%; height: 0.4rem; display: flex; border-radius: 8px"
-      class="q-my-sm bg-grey-8"
+      class="wallet-composition q-my-sm bg-grey-8"
       :aria-label="
-        empty ? 'Carteira sem saldo' : 'Distribuição por carteira indisponível'
+        compositionReady
+          ? 'Distribuição por carteira'
+          : empty
+            ? 'Carteira sem saldo'
+            : 'Distribuição por carteira indisponível'
       "
-    ></div>
+    >
+      <span
+        v-for="row in compositionReady ? composition : []"
+        :key="row.label"
+        :style="{
+          width: (row.value / compositionTotal) * 100 + '%',
+          background: row.color,
+        }"
+        :title="row.label"
+      />
+    </div>
     <div v-if="error" role="alert" class="text-caption">
       {{ error }}
       <q-btn
@@ -126,7 +142,7 @@ import {
   IconEye,
   IconEyeOff,
 } from "@tabler/icons-vue";
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { submitClientWalletOperation } from "src/services/clientWalletOperations";
 import WalletOperation from "./WalletOperation.vue";
@@ -140,13 +156,32 @@ const { setSystemViewValues } = useStorage();
 const route = useRoute(),
   router = useRouter();
 const operation = ref(null);
-defineProps({
+const props = defineProps({
+  composition: { type: Array, default: () => [] },
   walletModel: { type: Object, default: null },
   amounts: { type: Array, default: () => [] },
   loading: Boolean,
   error: String,
   empty: Boolean,
 });
+const compositionTotal = computed(() =>
+  props.composition.reduce((sum, row) => sum + row.value, 0),
+);
+const compositionReady = computed(
+  () =>
+    !props.loading &&
+    !props.error &&
+    !dashboard.value.view_wallet_value &&
+    props.composition.length > 0 &&
+    props.composition.every(
+      (row) =>
+        typeof row.value === "number" &&
+        Number.isFinite(row.value) &&
+        row.value >= 0 &&
+        row.currency === props.composition[0].currency,
+    ) &&
+    compositionTotal.value > 0,
+);
 defineEmits(["retry"]);
 const viewValues = async () => {
   storeLayout.setToggleViewWalletValues();
@@ -165,6 +200,12 @@ watch(
 );
 </script>
 <style scoped lang="sass">
+.wallet-composition
+  width: 84%
+  height: 0.4rem
+  display: flex
+  border-radius: 8px
+  overflow: hidden
 .wallet-total-title
   font: 400 32px/1.4 Roboto, sans-serif
   color: #dcdcdc

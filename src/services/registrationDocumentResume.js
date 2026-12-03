@@ -1,3 +1,4 @@
+import { documentUploadMode } from "./profileDocumentation.js";
 import { documentVariants } from "./registrationDocuments.js";
 
 const fields = [
@@ -97,7 +98,12 @@ export function canReuseRegistrationDocument(draft, profile, variant) {
     (currentRegistrationDocument(profile, code) ||
       (code === "PASSPORT" &&
         currentRegistrationDocument(profile, "PASSAPORTE")));
-  const sides = draft.type === "Passaporte" ? ["passport"] : ["front", "back"];
+  const sides =
+    draft.type === "Passaporte"
+      ? ["passport"]
+      : draft.uploadMode === "SingleFile"
+        ? ["complete"]
+        : ["front", "back"];
   return !!(
     saved &&
     current &&
@@ -154,4 +160,35 @@ export function registrationFileState(draft, side) {
       ? "Arquivo enviado."
       : "Arquivo selecionado para envio.";
   return saved?.count ? "Há arquivos enviados para este documento." : "";
+}
+
+// Restore only explicit server metadata tied to this provided document.
+export function restoreRegistrationUploadMode(draft, overview = {}) {
+  if (Object.values(draft.files || {}).some(Boolean)) return;
+  const saved = draft.savedDocuments?.[draft.type];
+  if (!saved?.id) return;
+  const files = (overview.sections || [])
+    .flatMap((section) => section.items || [])
+    .flatMap((item) => {
+      const attachments = item.files?.length
+        ? item.files
+        : item.document
+          ? [item.document]
+          : [];
+      return attachments
+        .filter((file) => file.providedDocumentId === saved.id)
+        .map((file) => ({ ...file, fileLayout: item.fileLayout }));
+    });
+  const dated = files.filter((file) =>
+    Number.isFinite(Date.parse(file.createdAtUtc)),
+  );
+  const latest = dated.length
+    ? [...dated].sort(
+        (a, b) => Date.parse(b.createdAtUtc) - Date.parse(a.createdAtUtc),
+      )[0]
+    : files.length === 1
+      ? files[0]
+      : null;
+  const mode = latest && documentUploadMode(latest);
+  if (mode) draft.uploadMode = mode;
 }

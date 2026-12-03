@@ -44,7 +44,19 @@
         />
       </p>
     </section>
+    <section v-if="emptyContracts" class="contract-directory-section">
+      <h2>Performance Geral</h2>
+      <div class="contract-directory-empty" role="status">
+        <q-icon name="trending_up" size="32px" color="primary" />
+        <h3>Ainda não há performance para mostrar</h3>
+        <p>
+          Os gráficos aparecem aqui quando o seu primeiro contrato estiver
+          ativo.
+        </p>
+      </div>
+    </section>
     <contract-performance-panel
+      v-else
       :evolution="performance?.evolution"
       :composition="performance?.composition"
       :dividends="performance?.dividends"
@@ -126,10 +138,21 @@
             /></q-btn>
           </article>
         </div>
-        <p v-else class="contract-directory-empty" role="status">
-          Nenhum contrato disponível.
-        </p></resource-state
-      >
+        <div v-else class="contract-directory-empty" role="status">
+          <q-icon name="description" size="32px" color="primary" />
+          <h3>Você ainda não tem contratos</h3>
+          <p>
+            Conheça as opções e solicite o seu primeiro contrato. Um
+            consultor<br />analisa o pedido e entra em contato.
+          </p>
+          <q-btn
+            no-caps
+            outline
+            icon="arrow_forward"
+            label="Solicitar contrato"
+            @click="openRequest"
+          /></div
+      ></resource-state>
     </section>
   </div>
 </template>
@@ -193,6 +216,13 @@ const miniOptions = {
 const rows = computed(() =>
   (props.listState.data || []).map(contractDirectoryRow),
 );
+const emptyContracts = computed(
+  () =>
+    !props.listState.loading &&
+    !props.listState.error &&
+    Array.isArray(props.listState.data) &&
+    props.listState.data.length === 0,
+);
 const overview = computed(
   () =>
     props.summary ||
@@ -204,6 +234,25 @@ const overview = computed(
     ),
 );
 const overviewCards = computed(() => {
+  if (emptyContracts.value)
+    return [
+      { label: "Contratos Vigentes", value: "0 ativos" },
+      {
+        label: "Saldo Aplicado em Contratos",
+        value: "R$ 0,00",
+        detail: "(USD 0.00)",
+      },
+      {
+        label: "Próxima Distribuição de Lucros",
+        value: "R$ 0,00",
+        detail: "Sem previsão",
+      },
+      {
+        label: "Rendimento dos últimos 12 meses",
+        value: "R$ 0,00",
+        detail: "(USD 0.00)",
+      },
+    ];
   const values = (
     Array.isArray(overview.value.applied) ? overview.value.applied : []
   ).map((v) => contractMoney(v.value, v.currency));

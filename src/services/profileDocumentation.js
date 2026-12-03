@@ -95,6 +95,21 @@ export const profileDocumentationRoster = [
     ],
   },
 ];
+export function documentUploadMode(file = {}) {
+  if (file.side === "Complete" || file.fileLayout === "SingleFile")
+    return "SingleFile";
+  try {
+    const metadata =
+      typeof file.metadata === "string"
+        ? JSON.parse(file.metadata)
+        : file.metadata;
+    return ["SingleFile", "FrontBack"].includes(metadata?.uploadMode)
+      ? metadata.uploadMode
+      : null;
+  } catch {
+    return null;
+  }
+}
 const codeOf = (row) =>
   String(row.documentTypeCode || row.code || "").toUpperCase();
 export function documentationGroups(groups = [], catalog = []) {
@@ -134,11 +149,19 @@ export function documentationGroups(groups = [], catalog = []) {
       const selected = spec.side
         ? source.filter((row) => (row.documents || []).length)
         : source;
-      return (selected.length ? selected : source.slice(0, 1)).map(
+      return (selected.length ? selected : source.slice(0, 1)).flatMap(
         (row, index) => {
+          const singleFile =
+            spec.side &&
+            (row.fileLayout === "SingleFile" ||
+              (row.documents || []).some(
+                (file) => documentUploadMode(file) === "SingleFile",
+              ));
+          if (singleFile && spec.side === "Back") return [];
           let files = (row.documents || []).filter(
             (file) =>
               !spec.side ||
+              singleFile ||
               file.side === spec.side ||
               (!file.side && spec.side === "Front"),
           );
@@ -166,8 +189,10 @@ export function documentationGroups(groups = [], catalog = []) {
           return {
             ...row,
             key: `${spec.key}-${row.key || index}`,
-            name: spec.name,
-            side: spec.side,
+            name: singleFile
+              ? "Documento de Identidade — Arquivo único"
+              : spec.name,
+            side: singleFile ? undefined : spec.side,
             maxFiles: spec.maxFiles || 1,
             documents: files,
             document: files[0] || null,

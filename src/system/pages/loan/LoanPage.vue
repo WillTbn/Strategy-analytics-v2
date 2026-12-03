@@ -5,11 +5,7 @@
       <active-loans-section
         v-if="detail.state.data"
         :title="detail.state.data.publicCode"
-        :interest="
-          detail.state.data.interestRatePercent == null
-            ? ''
-            : String(detail.state.data.interestRatePercent) + '%'
-        "
+        :interest="loanInterestText(detail.state.data.interestRatePercent)"
         :type-description="financeLabel(detail.state.data.kind)"
         :is-active="true"
         detail
@@ -71,7 +67,10 @@
 <script setup>
 import { computed, onScopeDispose, ref, watch } from "vue";
 import { useRoute } from "vue-router";
-import { loanProcessLabel } from "src/services/loanSummaryPresentation";
+import {
+  loanProcessLabel,
+  loanInterestText,
+} from "src/services/loanSummaryPresentation";
 import TitlePage from "../../components/TitlePage.vue";
 import ActiveLoansSection from "src/system/components/leverage/ActiveLoansSection.vue";
 import ResourceState from "../../components/finance/ResourceState.vue";

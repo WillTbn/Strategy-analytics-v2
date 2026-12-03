@@ -8,6 +8,7 @@ import {
 } from "./registrationEmployment.js";
 import { validateRegistrationPersonal } from "./registrationPersonal.js";
 import { validateRegistrationTrustedContacts } from "./registrationTrustedContacts.js";
+import { pepChoices, pepDetails } from "./registrationPep.js";
 const text = (value) => (typeof value === "string" ? value.trim() : "");
 const join = (values) => values.filter(Boolean).join(" · ");
 const choice = (value, options = []) =>
@@ -72,22 +73,30 @@ export function registrationReviewSections(snapshot) {
           ? "Página de dados enviada"
           : "Página de dados aguardando envio"
         : ""
-      : join([
-          files[`${document?.type}:front`]
-            ? document.savedDocuments?.[document.type]?.files?.[
-                `${document.type}:front`
-              ] === files[`${document.type}:front`]
-              ? "Frente enviada"
-              : "Frente aguardando envio"
-            : "",
-          files[`${document?.type}:back`]
-            ? document.savedDocuments?.[document.type]?.files?.[
-                `${document.type}:back`
-              ] === files[`${document.type}:back`]
-              ? "Verso enviado"
-              : "Verso aguardando envio"
-            : "",
-        ]);
+      : document?.uploadMode === "SingleFile"
+        ? files[`${document.type}:complete`]
+          ? document.savedDocuments?.[document.type]?.files?.[
+              `${document.type}:complete`
+            ] === files[`${document.type}:complete`]
+            ? "Documento completo enviado"
+            : "Documento completo aguardando envio"
+          : "Arquivo único"
+        : join([
+            files[`${document?.type}:front`]
+              ? document.savedDocuments?.[document.type]?.files?.[
+                  `${document.type}:front`
+                ] === files[`${document.type}:front`]
+                ? "Frente enviada"
+                : "Frente aguardando envio"
+              : "",
+            files[`${document?.type}:back`]
+              ? document.savedDocuments?.[document.type]?.files?.[
+                  `${document.type}:back`
+                ] === files[`${document.type}:back`]
+                ? "Verso enviado"
+                : "Verso aguardando envio"
+              : "",
+          ]);
   const documentText = join([
     maskRegistrationIdentifier(values.taxNumber),
     maskRegistrationIdentifier(values.identityNumber),
@@ -107,6 +116,8 @@ export function registrationReviewSections(snapshot) {
       : []),
   ]);
   const employmentText = join([
+    pepChoices.find((choice) => choice.value === employment.pep)?.label,
+    pepDetails(employment),
     text(employment.occupation),
     text(employment.employerName),
     ...[

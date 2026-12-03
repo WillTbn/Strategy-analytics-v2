@@ -20,6 +20,7 @@
 </template>
 <script setup>
 import { ref, onBeforeUnmount } from "vue";
+import { useQuasar } from "quasar";
 import { useRouter } from "vue-router";
 import RegistrationShell from "src/system/components/registration/RegistrationShell.vue";
 import RegistrationAccountStep from "src/system/components/registration/RegistrationAccountStep.vue";
@@ -33,6 +34,15 @@ import {
   registrationCredentials,
 } from "src/composables/system/useRegistrationFlow";
 import { pendingEmail } from "src/composables/system/usePendingEmail";
+const quasar = useQuasar();
+const notifyError = (message) =>
+  quasar.notify({
+    type: "negative",
+    position: "top",
+    message,
+    timeout: 7000,
+    actions: [{ label: "Fechar", color: "white" }],
+  });
 const router = useRouter(),
   busy = ref(false),
   emailConfirmed = ref(false),
@@ -69,12 +79,16 @@ const submit = async (form) => {
       )
     ) {
       emailConfirmed.value = true;
+      notifyError(
+        "Este e-mail já tem uma conta confirmada. Entre na sua conta ou use outro e-mail.",
+      );
       return;
     }
     notice.value = identityErrorMessage(
       error,
       "Não foi possível criar a conta. Confira os dados e tente novamente.",
     );
+    notifyError(notice.value);
   } finally {
     busy.value = false;
   }

@@ -210,3 +210,26 @@ test("changed loan and wallet templates compile, including gated offer slots", a
     assert.deepEqual(compiled.errors, [], file);
   }
 });
+
+test("Home counts active loans and keeps currency totals separate without fabricating engine data", () => {
+  const model = loans.homeLoanSummary(
+    [
+      { status: "Active", principalAmount: 600000, currencyIsoCode: "BRL" },
+      { status: "Active", principalAmount: 250000, currencyIsoCode: "BRL" },
+      { status: "Approved", principalAmount: 120000, currencyIsoCode: "BRL" },
+      { status: "Active", principalAmount: 10, currencyIsoCode: "USD" },
+    ],
+    (amount, currency) => `${currency} ${amount}`,
+  );
+  assert.equal(model.activeLabel, "3");
+  assert.equal(model.totalLabel, "BRL 850000 · USD 10");
+  assert.equal(model.nextLabel, undefined);
+  assert.equal(model.repaidLabel, undefined);
+  assert.equal(
+    loans.homeLoanSummary([{ status: "Active", principalAmount: null }], String)
+      .totalLabel,
+    undefined,
+  );
+  assert.equal(loans.homeLoanSummary([], String).activeLabel, "0");
+  assert.equal(loans.homeLoanSummary(null, String).activeLabel, undefined);
+});

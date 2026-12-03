@@ -1,4 +1,6 @@
+import { preservedPepFields } from "./registrationPep.js";
 import { validBirthDate } from "./registrationPersonal.js";
+import { normalizePhoneNumber } from "./phoneVerification.js";
 const nullable = (value) =>
   typeof value === "string" && value.trim() ? value.trim() : null;
 const pick = (value, keys) =>
@@ -42,17 +44,23 @@ export const currentProfilePatch = (profile) => ({
     ]),
   ),
   personalDetails: profile.personalDetails
-    ? pick(profile.personalDetails, [
-        "gender",
-        "maritalStatus",
-        "nationality",
-        "birthCity",
-        "birthState",
-        "motherName",
-        "fatherName",
-        "birthCountryId",
-        "nationalityCountryIds",
-      ])
+    ? {
+        ...pick(profile.personalDetails, [
+          "gender",
+          "maritalStatus",
+          "nationality",
+          "birthCity",
+          "birthState",
+          "motherName",
+          "fatherName",
+          "birthCountryId",
+          "nationalityCountryIds",
+          "isPoliticallyExposed",
+          "isRelatedToPoliticallyExposedPerson",
+          "politicalExposureDetails",
+        ]),
+        ...preservedPepFields(profile.personalDetails),
+      }
     : null,
 });
 export function basicProfileDraft(profile, summary = {}) {
@@ -82,6 +90,8 @@ export function basicProfileDraft(profile, summary = {}) {
     birthDate: profile.birthDate || "",
     email: primary("Email"),
     phone: primary("MobilePhone"),
+    secondaryPhone:
+      profile.contacts?.find((c) => c.kind === "SecondaryPhone")?.value || "",
     motherName: p.motherName || "",
     fatherName: p.fatherName || "",
   };
@@ -122,7 +132,27 @@ export function basicProfilePatch(profile, draft, { today = new Date() } = {}) {
       );
   };
   changeContact("Email", draft.email);
-  changeContact("MobilePhone", draft.phone);
+  const phone = normalizePhoneNumber(draft.phone);
+  const secondary = normalizePhoneNumber(draft.secondaryPhone);
+  if (secondary && secondary === phone)
+    throw new Error("O Celular Secundário não pode ser igual ao Celular.");
+  changeContact("MobilePhone", phone);
+  if (Object.hasOwn(draft, "secondaryPhone")) {
+    const matches = contacts.filter((c) => c.kind === "SecondaryPhone");
+    if (matches.length > 1)
+      throw new Error(
+        "Há mais de um celular secundário no cadastro. Confira os contatos com seu assessor.",
+      );
+    if (matches[0]) {
+      if (secondary) matches[0].value = secondary;
+      else contacts.splice(contacts.indexOf(matches[0]), 1);
+    } else if (secondary)
+      contacts.push({
+        kind: "SecondaryPhone",
+        value: secondary,
+        isPrimary: false,
+      });
+  }
   // Preserve existing secondary names, contacts and fields outside the edited section.
   const names = profile.names.map(
     ({ id, kind, displayName, validFrom, validTo, isPrimary }) => ({

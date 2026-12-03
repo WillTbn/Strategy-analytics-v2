@@ -379,6 +379,8 @@ onScopeDispose(() => {
   height: 1px;
   opacity: 0;
   overflow: hidden;
+  clip-path: inset(50%);
+  pointer-events: none;
 }
 .document-field:has(input:focus-visible) .document-dropzone {
   outline: 2px solid #75cfff;

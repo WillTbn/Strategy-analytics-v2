@@ -6,6 +6,7 @@ import {
 } from "../src/services/registrationDocuments.js";
 import {
   hydrateRegistrationDocuments,
+  restoreRegistrationUploadMode,
   canReuseRegistrationDocument,
   assertRegistrationDocumentNumber,
   rememberRegistrationDocument,
@@ -150,4 +151,44 @@ test("passport resume preserves a different issuing country and changing it inva
   assert.equal(canReuseRegistrationDocument(draft, profile, "europe"), true);
   draft.details.Passaporte.issuerCountry = "portugal-id";
   assert.equal(canReuseRegistrationDocument(draft, profile, "europe"), false);
+});
+
+test("resume restores explicit upload mode from the latest linked evidence, without guessing from count or overwriting chosen files", () => {
+  const { draft } = fixture();
+  const overview = {
+    sections: [
+      {
+        items: [
+          {
+            files: [
+              {
+                providedDocumentId: "typed",
+                metadata: '{"uploadMode":"FrontBack"}',
+                createdAtUtc: "2026-11-24T10:00:00Z",
+              },
+              {
+                providedDocumentId: "typed",
+                metadata: '{"uploadMode":"SingleFile"}',
+                createdAtUtc: "2026-11-25T10:00:00Z",
+              },
+              {
+                providedDocumentId: "another",
+                metadata: '{"uploadMode":"FrontBack"}',
+                createdAtUtc: "2026-11-26T10:00:00Z",
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+  restoreRegistrationUploadMode(draft, overview);
+  assert.equal(draft.uploadMode, "SingleFile");
+  draft.uploadMode = "FrontBack";
+  draft.files[`${draft.type}:front`] = { name: "new.png" };
+  restoreRegistrationUploadMode(draft, overview);
+  assert.equal(draft.uploadMode, "FrontBack");
+  const other = fixture().draft;
+  restoreRegistrationUploadMode(other, {});
+  assert.equal(other.uploadMode, "FrontBack");
 });

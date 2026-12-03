@@ -3,6 +3,7 @@
     <q-card-section class="col-12 row q-mb-sm justify-between">
       <wallet-total
         :amounts="totals"
+        :composition="composition"
         :wallet-model="walletModel"
         :empty="empty"
         :loading="home.loading"
@@ -82,6 +83,7 @@ import WalletTotal from "src/system/components/wallet/WalletTotal.vue";
 import ChartWallet from "src/system/components/ChartWallet.vue";
 const props = defineProps({
   walletModel: { type: Object, default: null },
+  cardAmounts: { type: Object, default: null },
   home: { type: Object, required: true },
   wallets: { type: Object, required: true },
   deposits: {
@@ -95,12 +97,22 @@ const props = defineProps({
 });
 defineEmits(["retry-home", "retry-wallets"]);
 const { dashboard } = storeToRefs(useStoreLayout());
-const empty = computed(() => props.walletModel?.empty === true);
+const empty = computed(
+  () =>
+    !props.home.loading &&
+    !props.home.error &&
+    Object.values(cards.value).every(
+      (amounts) =>
+        amounts.length > 0 && amounts.every((amount) => amount.value === 0),
+    ),
+);
 // Headline cards must never be reconstructed from native wallet balances.
-const cards = computed(() =>
-  homeWalletCardAmounts(
-    props.home.loading || props.home.error ? null : props.home.data,
-  ),
+const cards = computed(
+  () =>
+    props.cardAmounts ||
+    homeWalletCardAmounts(
+      props.home.loading || props.home.error ? null : props.home.data,
+    ),
 );
 function detailsFor(type, fields) {
   return (props.walletModel?.[type]?.currencies || []).flatMap((row) =>
@@ -122,6 +134,18 @@ const strategyDetails = computed(() =>
     ["contracted", "Em contratos"],
     ["idle", "Parado"],
   ]),
+);
+const composition = computed(() =>
+  [
+    ["deposit", "Carteira de Depósito", "#00f5d9"],
+    ["strategy", "Carteira Strategy", "#4ca8ff"],
+    ["assets", "Patrimônio declarado", "#7438ff"],
+  ].map(([key, label, color]) => ({
+    label,
+    color,
+    value: cards.value[key]?.[0]?.value,
+    currency: cards.value[key]?.[0]?.currency,
+  })),
 );
 const totals = computed(() => cards.value.total);
 const depositAmounts = computed(() => cards.value.deposit);

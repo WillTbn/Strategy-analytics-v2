@@ -1,6 +1,7 @@
 import { computed, onScopeDispose, reactive } from "vue";
 import {
   getClientProfileSummary,
+  getClientProfile,
   getClientProfessionalProfile,
   getClientFinancialProfile,
   getClientTrustedContacts,
@@ -61,11 +62,21 @@ export default function useClientProfile({ full = false } = {}) {
   }, "as opções do perfil");
   const summary = resource(async () => {
     if (!full) return getClientProfileSummary();
-    const [data, status] = await Promise.all([
+    const [data, status, profile] = await Promise.all([
       getClientProfileSummary(),
       getOnboardingStatus(),
+      getClientProfile(),
     ]);
-    return { ...data, submission: status.submission };
+    return {
+      ...data,
+      secondaryMobilePhone: (() => {
+        const value = profile.contacts?.find(
+          (contact) => contact.kind === "SecondaryPhone",
+        )?.value;
+        return value ? "••••" + String(value).slice(-4) : null;
+      })(),
+      submission: status.submission,
+    };
   }, "os dados pessoais");
   const professional = resource(
     getClientProfessionalProfile,

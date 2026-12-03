@@ -1,3 +1,4 @@
+import { registrationFailure } from "../src/services/registrationFailure.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";
@@ -6,6 +7,8 @@ import { ref, reactive } from "vue";
 import * as consentRules from "../src/services/registrationConsentRules.js";
 import * as resumeDocuments from "../src/services/registrationDocumentResume.js";
 import * as integration from "../src/services/registrationIntegration.js";
+import { currentProfilePatch } from "../src/services/profileEdit.js";
+import * as pep from "../src/services/registrationPep.js";
 import { newRegistrationPersonal } from "../src/services/registrationPersonal.js";
 import { newRegistrationEmployment } from "../src/services/registrationEmployment.js";
 import { newRegistrationTrustedContacts } from "../src/services/registrationTrustedContacts.js";
@@ -38,7 +41,10 @@ async function harness({ allowWrites = false } = {}) {
   const profile = {
     customerId: "client",
     contacts: [],
-    personalDetails: {},
+    personalDetails: {
+      isPoliticallyExposed: false,
+      isRelatedToPoliticallyExposedPerson: false,
+    },
     preferences: {
       primaryCurrencyCode: "BRL",
       secondaryCurrencyCode: "USD",
@@ -50,6 +56,8 @@ async function harness({ allowWrites = false } = {}) {
     },
   };
   const exports = {
+    currentProfilePatch,
+    ...pep,
     useUserStore: () => ({ data: { id: "user" } }),
     clearRegistrationStep: () => {},
     ref,
@@ -84,6 +92,9 @@ async function harness({ allowWrites = false } = {}) {
         }
       );
     },
+    registrationFailure,
+    getClientDocumentOverview: async () =>
+      responses.documentOverview || { sections: [] },
     getClientProfessionalProfile: read("professional"),
     getClientFinancialProfile: read("financial"),
     getClientTrustedContacts: read("contacts"),
@@ -301,7 +312,7 @@ test("new stage 4 writes professional, financial and both preferences before ent
   await flow.save();
   assert.deepEqual(
     h.writes.map((call) => call.path.split("/").at(-1)),
-    ["professional-profile", "financial-profile"],
+    ["professional-profile", "financial-profile", "profile"],
   );
   assert.equal(h.writes[0].body.occupation, "Analista QA");
   assert.equal(h.writes[0].body.employerName, "Empresa QA");
@@ -315,7 +326,7 @@ test("server-defaulted currencies do not block professional step or cause a pref
   h.profile.preferences.secondaryCurrencyCode = null;
   const flow = await h.mount(4);
   await flow.save();
-  assert.equal(h.writes.length, 2);
+  assert.equal(h.writes.length, 3);
   assert.equal(h.destinations.at(-1), "/cadastro/etapa-5");
 });
 test("a financial write failure keeps drafts and retry skips confirmed professional data", async () => {

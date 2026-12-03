@@ -1,3 +1,4 @@
+import { pepErrors } from "./registrationPep.js";
 // Presentation draft; not an HTTP payload. Amounts never pass through binary floats.
 export const employmentFields = [
   { key: "occupation", label: "Ocupação", placeholder: "Informe sua ocupação" },
@@ -28,6 +29,12 @@ export const employmentFields = [
 ];
 export function newRegistrationEmployment(value = {}) {
   return {
+    pep: value.pep ?? null,
+    pepName: value.pepName || "",
+    pepRelationship: value.pepRelationship || "",
+    pepRole: value.pepRole || "",
+    pepOrganization: value.pepOrganization || "",
+    pepPeriod: value.pepPeriod || "",
     occupation: value.occupation ?? "",
     employerName: value.employerName ?? "",
     individualMonthlyIncome: String(value.individualMonthlyIncome ?? ""),
@@ -50,7 +57,7 @@ export function validateRegistrationEmployment(
   currencies = [],
   required = ["occupation"],
 ) {
-  const errors = {};
+  const errors = pepErrors(draft);
   if (required.includes("occupation") && !String(draft.occupation ?? "").trim())
     errors.occupation = "Informe sua ocupação.";
   for (const key of ["primaryCurrencyCode", "secondaryCurrencyCode"]) {

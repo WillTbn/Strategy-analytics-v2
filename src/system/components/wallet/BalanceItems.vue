@@ -37,6 +37,9 @@
                 </div>
               </q-tooltip>
             </p>
+            <p v-if="empty && !loading && !error" class="empty-usd">
+              {{ viewValues ? "••••" : "(USD 0.00)" }}
+            </p>
             <p
               v-for="amount in empty ? [] : amounts.slice(1)"
               :key="amount.currency"

@@ -70,6 +70,7 @@ const labels = {
   Canceled: "Cancelada",
   Create: "Criação",
   Created: "Cadastrado",
+  StatusChanged: "Status alterado",
   ContractCreated: "Contrato criado",
   Updated: "Atualização",
   External: "Conta externa",

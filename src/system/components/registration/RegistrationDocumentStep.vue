@@ -20,7 +20,7 @@
           errors[field.key] ||
           (field.key === 'postalCode' ? postalState.error : '')
         "
-        :loading="field.key === 'postalCode' && postalState.loading"
+        :aria-busy="field.key === 'postalCode' && postalState.loading"
         :disabled="busy"
       />
     </div>
@@ -43,7 +43,7 @@
           errors[field.key] ||
           (field.key === 'postalCode' ? postalState.error : '')
         "
-        :loading="field.key === 'postalCode' && postalState.loading"
+        :aria-busy="field.key === 'postalCode' && postalState.loading"
         :disabled="busy"
       />
     </div>
@@ -87,7 +87,7 @@
           errors[field.key] ||
           (field.key === 'postalCode' ? postalState.error : '')
         "
-        :loading="field.key === 'postalCode' && postalState.loading"
+        :aria-busy="field.key === 'postalCode' && postalState.loading"
         :disabled="busy"
       />
     </div>
@@ -124,7 +124,30 @@
     </section>
     <section class="files">
       <h3>Foto ou arquivo do documento</h3>
-      <div class="fields" :class="{ two: form.type !== 'Passaporte' }">
+      <div
+        v-if="form.type !== 'Passaporte'"
+        class="choices"
+        role="group"
+        aria-label="Forma de envio do documento"
+      >
+        <button
+          type="button"
+          :aria-pressed="form.uploadMode === 'FrontBack'"
+          :disabled="busy"
+          @click="changeUploadMode('FrontBack')"
+        >
+          Frente e verso
+        </button>
+        <button
+          type="button"
+          :aria-pressed="form.uploadMode === 'SingleFile'"
+          :disabled="busy"
+          @click="changeUploadMode('SingleFile')"
+        >
+          Arquivo único
+        </button>
+      </div>
+      <div class="fields" :class="{ two: sides.length === 2 }">
         <registration-document-file
           v-for="side in sides"
           :key="`${form.type}-${side.key}`"
@@ -257,11 +280,20 @@ const rows = computed(() => documentRows(props.variant, form.type));
 const sides = computed(() =>
   form.type === "Passaporte"
     ? [{ key: "passport", label: "Página com seus dados" }]
-    : [
-        { key: "front", label: "Frente do documento" },
-        { key: "back", label: "Verso do documento" },
-      ],
+    : form.uploadMode === "SingleFile"
+      ? [{ key: "complete", label: "Documento completo" }]
+      : [
+          { key: "front", label: "Frente do documento" },
+          { key: "back", label: "Verso do documento" },
+        ],
 );
+const changeUploadMode = (mode) => {
+  if (props.busy || form.uploadMode === mode) return;
+  form.files = {};
+  // Changing the delivery mode requires a new selection, never reuse old evidence.
+  delete form.savedDocuments[form.type];
+  form.uploadMode = mode;
+};
 const rowClass = (row) => ({
   two: row.length === 2,
   half:
@@ -277,6 +309,21 @@ const changeType = (type) => {
 };
 const submit = async () => {
   if (props.busy || postalState.loading) return;
+  const selected = sides.value.map(
+    (side) => form.files[`${form.type}:${side.key}`],
+  );
+  const saved = form.savedDocuments?.[form.type];
+  if (
+    selected.some(Boolean)
+      ? selected.some((file) => !file)
+      : !saved || saved.count < sides.value.length
+  ) {
+    notice.value =
+      sides.value.length === 2
+        ? "Selecione a frente e o verso do documento antes de continuar."
+        : "Selecione o arquivo completo do documento antes de continuar.";
+    return;
+  }
   errors.value = validateRegistrationDocuments(props.variant, form);
   if (Object.keys(errors.value).length) {
     notice.value = "Confira os campos indicados antes de continuar.";

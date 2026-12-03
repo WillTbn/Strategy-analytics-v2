@@ -1,6 +1,7 @@
 <template>
   <div
     class="opportunity-investment"
+    :data-step="stepHighPerfomance"
     :class="{
       'opportunity-investment--offer': offer,
       'opportunity-investment--offer-finish': offer && stepHighPerfomance > 5,
@@ -165,8 +166,8 @@ const goContract = () => {
 .opportunity-investment {
   width: 840px;
   max-width: calc(100vw - 32px);
-  max-height: calc(100dvh - 32px);
-  overflow-y: auto;
+  max-height: none;
+  overflow: visible;
   padding: 48px 32px 24px;
   border: 2px solid #2cb7ff;
   border-radius: 8px;
@@ -185,6 +186,14 @@ const goContract = () => {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+}
+.opportunity-investment__footer .q-btn[type="submit"] {
+  color: #fff !important;
+  background: #00a3ff !important;
+  opacity: 1 !important;
+}
+.opportunity-investment__next {
+  filter: brightness(0) invert(1);
 }
 .opportunity-investment__footer img {
   margin-right: 8px;
@@ -370,11 +379,19 @@ const goContract = () => {
   margin-top: 8px;
 }
 .opportunity-investment--offer :deep(.q-item__label .icon-control) {
-  width: 16px;
+  width: auto;
+  height: 17px;
+  object-fit: contain;
   margin-right: 8px;
 }
 .opportunity-investment--offer {
   padding: 46px 30px 14px;
+}
+.opportunity-investment--offer[data-step="1"] {
+  padding-top: 38px;
+}
+.opportunity-investment--offer :deep(.application-option .badge-perfomance) {
+  margin-bottom: 0;
 }
 .opportunity-investment--offer-finish {
   padding: 22px 30px 14px;

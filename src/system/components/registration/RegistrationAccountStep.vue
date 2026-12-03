@@ -161,7 +161,7 @@
         no-caps
         unelevated
         class="registration-account__submit"
-        :loading="busy"
+        :aria-busy="busy"
         :disable="busy"
         ><span class="registration-account__icon"
           ><img src="/system/icons/auth/enter.svg" alt="" /></span
@@ -171,7 +171,7 @@
   </q-form>
 </template>
 <script setup>
-import { nextTick, onBeforeUnmount, reactive, ref } from "vue";
+import { nextTick, onBeforeUnmount, reactive, ref, watch } from "vue";
 import LabelField from "src/system/components/form/LabelField.vue";
 import { inputWhite } from "src/Utils/ViewInput";
 import {
@@ -196,17 +196,26 @@ const fieldStyle = {
   "hide-bottom-space": true,
   "no-error-icon": true,
 };
+const revealInvalidField = async () => {
+  await nextTick();
+  const invalid = formRef.value?.$el.querySelector(
+    '.q-field--error input, input[aria-invalid="true"], [role="group"][aria-invalid="true"] button',
+  );
+  invalid?.focus({ preventScroll: true });
+  invalid?.scrollIntoView({ block: "center", behavior: "instant" });
+};
+watch(
+  () => props.emailConfirmed && !props.busy,
+  (confirmed) => {
+    if (confirmed) revealInvalidField();
+  },
+  { flush: "post" },
+);
 const submit = async () => {
   if (props.busy) return;
   errors.value = validateRegistrationAccount(form);
   if (!Object.keys(errors.value).length) emit("validated", { ...form });
-  else {
-    await nextTick();
-    const invalid = formRef.value?.$el.querySelector(
-      ' .q-field--error input, input[aria-invalid="true"], [role="group"][aria-invalid="true"] button, input#registration-accept[aria-invalid="true"]',
-    );
-    invalid?.focus();
-  }
+  else await revealInvalidField();
 };
 onBeforeUnmount(() => {
   form.password = "";

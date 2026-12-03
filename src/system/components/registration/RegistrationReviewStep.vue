@@ -69,7 +69,7 @@
         unelevated
         class="send"
         :disable="busy || locked"
-        :loading="busy"
+        :aria-busy="busy"
         ><span class="icon"
           ><img src="/system/icons/auth/enter.svg" alt="" /></span
         ><span>Enviar cadastro</span></q-btn

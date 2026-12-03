@@ -185,3 +185,60 @@ test("level one requires the complete profile and both confirmations from PR244"
     null,
   );
 });
+
+test("explicit single-file identity renders once without a missing back; unknown metadata keeps both sides", () => {
+  for (const metadata of [
+    { uploadMode: "SingleFile" },
+    '{"uploadMode":"SingleFile"}',
+  ]) {
+    const groups = documentationGroups(
+      [
+        {
+          rows: [row("RG", [{ id: "complete", metadata, status: "Approved" }])],
+        },
+      ],
+      types,
+    );
+    const identity = groups[0].rows.filter((r) =>
+      r.key.startsWith("identity-"),
+    );
+    assert.equal(identity.length, 1);
+    assert.equal(identity[0].name, "Documento de Identidade — Arquivo único");
+    assert.equal(identity[0].side, undefined);
+    assert.equal(identity[0].documents[0].id, "complete");
+    assert.equal(identity[0].status, "Approved");
+  }
+  const unknown = documentationGroups(
+    [{ rows: [row("RG", [{ id: "unknown", metadata: "invalid" }])] }],
+    types,
+  );
+  assert.equal(
+    unknown[0].rows.filter((r) => r.key.startsWith("identity-")).length,
+    2,
+  );
+});
+
+test("canonical Complete files render once without legacy metadata", () => {
+  const groups = documentationGroups(
+    [
+      {
+        rows: [
+          {
+            ...row("RG", [
+              { id: "complete", side: "Complete", status: "Approved" },
+            ]),
+            fileLayout: "SingleFile",
+          },
+        ],
+      },
+    ],
+    types,
+  );
+  const identity = groups
+    .find((group) => group.key === "identity")
+    .rows.filter((item) => item.documentTypeId === "RG");
+  assert.equal(identity.length, 1);
+  assert.equal(identity[0].documents[0].id, "complete");
+  assert.match(identity[0].name, /Arquivo único/);
+  assert.equal(identity[0].status, "Approved");
+});

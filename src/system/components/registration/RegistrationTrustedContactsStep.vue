@@ -75,7 +75,7 @@
         unelevated
         class="continue"
         :disable="busy"
-        :loading="busy"
+        :aria-busy="busy"
         ><span class="icon"
           ><img src="/system/icons/auth/enter.svg" alt="" /></span
         ><span>Continuar</span></q-btn

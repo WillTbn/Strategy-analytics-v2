@@ -57,3 +57,35 @@ export function lendingLevel(status) {
     ? value
     : null;
 }
+
+// The Home summary uses supplied principal values; no currency conversion or engine estimate.
+export function homeLoanSummary(rows, formatMoney) {
+  if (!Array.isArray(rows)) return {};
+  const active = rows.filter((row) => row.status === "Active");
+  const amounts = new Map();
+  let complete = true;
+  for (const row of active) {
+    if (
+      row.principalAmount == null ||
+      row.principalAmount === "" ||
+      !Number.isFinite(Number(row.principalAmount)) ||
+      !/^[A-Z]{3}$/.test(row.currencyIsoCode || "")
+    ) {
+      complete = false;
+      continue;
+    }
+    amounts.set(
+      row.currencyIsoCode,
+      (amounts.get(row.currencyIsoCode) || 0) + Number(row.principalAmount),
+    );
+  }
+  return {
+    activeLabel: String(active.length),
+    totalLabel:
+      complete && amounts.size
+        ? [...amounts]
+            .map(([currency, amount]) => formatMoney(amount, currency))
+            .join(" · ")
+        : undefined,
+  };
+}

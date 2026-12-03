@@ -16,7 +16,12 @@
           v-if="!dashboard.communication_left"
           @left="dashboard.communication_left = true"
         />
-        <!-- O resumo de empréstimos aguarda uma fonte de dívida na API do cliente. -->
+        <home-loan-summary
+          :model="loanModel"
+          :loading="loans.state.loading"
+          :error="loans.state.error"
+          @retry="loadLoans"
+        />
       </div>
       <div :class="dashboard.communication_left ? 'col-12 col-lg' : 'hidden'">
         <communication-preview-left-layout
@@ -28,6 +33,7 @@
 </template>
 
 <script setup>
+import HomeLoanSummary from "src/system/components/wallet/HomeLoanSummary.vue";
 import BalancecurrentLayout from "../layouts/wallet/BalancecurrentLayout.vue";
 import ResumeContractsLayout from "../layouts/wallet/ResumeContractsLayout.vue";
 import CommunicationPreviewLayout from "../layouts/communication/CommunicationPreviewLayout.vue";
@@ -35,9 +41,11 @@ import CommunicationPreviewLeftLayout from "../layouts/communication/Communicati
 import { storeToRefs } from "pinia";
 import { useStoreLayout } from "src/stores/layoutStore";
 import { useFinanceResource } from "src/composables/useFinanceResource";
-import { financeGet } from "src/services/financeService";
+import { financeGet, money } from "src/services/financeService";
+import { listClientLoans, homeLoanSummary } from "src/services/clientLoans";
 import { projectClientWallets } from "src/services/portfolioProjection";
-import { computed, onScopeDispose } from "vue";
+import { withConfirmedEmptyHome } from "src/services/homeWalletCards";
+import { computed, onScopeDispose, watch } from "vue";
 import { getClientProfileSummary } from "src/services/clientProfileService";
 import { readHomeDepositHistory } from "src/services/homeDepositHistory";
 import {
@@ -50,6 +58,13 @@ const home = useFinanceResource();
 const wallets = useFinanceResource();
 const deposits = useFinanceResource();
 const profile = useFinanceResource();
+const loans = useFinanceResource();
+const loanModel = computed(() =>
+  homeLoanSummary(
+    loans.state.error || loans.state.loading ? null : loans.state.data,
+    money,
+  ),
+);
 const walletModel = computed(() =>
   projectClientWallets(
     home.state.loading || home.state.error ? null : home.state.data,
@@ -60,9 +75,20 @@ const walletModel = computed(() =>
 let active = true;
 const loadHome = () => {
   const session = captureClientSession();
-  const homeRead = home.load(
-    async () => (await financeGet("client/home")).data,
-  );
+  const homeRead = home.load(async () => {
+    const [snapshot, assets] = await Promise.allSettled([
+      financeGet("client/home"),
+      financeGet("client/profile/assets"),
+    ]);
+    assertClientSessionCurrent(session);
+    if (!active) return null;
+    if (snapshot.status === "rejected") throw snapshot.reason;
+    const assetResult = assets.status === "fulfilled" ? assets.value : null;
+    // A paginated empty result must also report no remaining records.
+    const emptyAssets =
+      assetResult?.pagination?.totalItems > 0 ? null : assetResult?.data;
+    return withConfirmedEmptyHome(snapshot.value.data, emptyAssets);
+  });
   return Promise.all([
     homeRead,
     profile.load(getClientProfileSummary),
@@ -88,15 +114,33 @@ const loadWallets = () =>
   wallets.load(async () => (await financeGet("client/wallets")).data);
 const reloadBalances = () => Promise.all([loadHome(), loadWallets()]);
 reloadBalances();
+const loadLoans = () => {
+  const loanSession = captureClientSession();
+  return loans.load(async () => {
+    const rows = await listClientLoans(financeGet, () => active);
+    assertClientSessionCurrent(loanSession);
+    return active ? rows : null;
+  });
+};
+watch(
+  () => profile.state.data?.documentLevel,
+  (level) => {
+    if (Number(level) >= 3) loadLoans();
+    else loans.reset();
+  },
+);
 onScopeDispose(() => {
   active = false;
-  [home, wallets, deposits, profile].forEach((resource) => resource.reset());
+  [home, wallets, deposits, profile, loans].forEach((resource) =>
+    resource.reset(),
+  );
 });
 </script>
 
 <style scoped lang="sass">
 .WalletPage
   min-width: 0
+  margin: 40px 48px
 @media (max-width: 1023px)
   .WalletPage > .row
     max-width: 100%

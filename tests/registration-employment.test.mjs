@@ -7,10 +7,15 @@ import {
   validateRegistrationEmployment,
 } from "../src/services/registrationEmployment.js";
 test("the employment draft contains the business fields authorized by design and QA and no invented initial zero", () => {
-  assert.deepEqual(
-    Object.keys(newRegistrationEmployment()),
-    employmentFields.map((field) => field.key),
-  );
+  assert.deepEqual(Object.keys(newRegistrationEmployment()), [
+    "pep",
+    "pepName",
+    "pepRelationship",
+    "pepRole",
+    "pepOrganization",
+    "pepPeriod",
+    ...employmentFields.map((field) => field.key),
+  ]);
   assert.equal(newRegistrationEmployment().occupation, "");
   assert.equal(newRegistrationEmployment().declaredNetWorth, "");
   assert.equal(parseRegistrationAmount("").kind, "empty");
@@ -52,7 +57,7 @@ test("malformed, negative and ambiguous values are rejected rather than rounded 
 });
 test("all three monetary fields validate independently and failure preserves the exact draft", () => {
   const draft = {
-      ...newRegistrationEmployment(),
+      ...newRegistrationEmployment({ pep: "No" }),
       individualMonthlyIncome: "-1",
       householdMonthlyIncome: "9876.54",
       declaredNetWorth: "1,234",
@@ -72,7 +77,7 @@ test("free-text occupation is required, employer optional, and both currencies c
     { value: "BRL", label: "Real" },
     { value: "USD", label: "Dólar" },
   ];
-  const draft = newRegistrationEmployment();
+  const draft = newRegistrationEmployment({ pep: "No" });
   assert.deepEqual(
     Object.keys(validateRegistrationEmployment(draft, options)),
     ["occupation"],
@@ -101,7 +106,7 @@ test("free-text occupation is required, employer optional, and both currencies c
 });
 test("copied drafts preserve user strings and isolate state for navigation", () => {
   const original = {
-      ...newRegistrationEmployment(),
+      ...newRegistrationEmployment({ pep: "No" }),
       individualMonthlyIncome: "R$ 1.234,56",
     },
     copy = newRegistrationEmployment(original);

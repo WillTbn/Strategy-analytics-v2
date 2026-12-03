@@ -412,4 +412,5 @@ routes.splice(
       ),
   },
 );
+if (import.meta.env.DEV) routes.unshift({path:'/dev/visual-revalidation',name:'QA visual',component:()=>import('../dev/VisualRevalidation.vue')});
 export default routes;

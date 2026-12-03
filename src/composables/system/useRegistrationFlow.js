@@ -1,4 +1,11 @@
+import { registrationFailure } from "src/services/registrationFailure";
 import { getOnboardingConsents } from "src/services/registrationConsents";
+import { currentProfilePatch } from "src/services/profileEdit";
+import {
+  pepFromProfile,
+  pepPayload,
+  pepErrors,
+} from "src/services/registrationPep";
 import {
   onboardingConsentPayload,
   confirmedOnboardingSubmission,
@@ -7,6 +14,7 @@ import { useUserStore } from "src/stores/user";
 import { clearRegistrationStep } from "src/services/registrationResume";
 import {
   hydrateRegistrationDocuments,
+  restoreRegistrationUploadMode,
   canReuseRegistrationDocument,
   assertRegistrationDocumentNumber,
   rememberRegistrationDocument,
@@ -15,6 +23,7 @@ import { reactive, ref, onMounted, onBeforeUnmount } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import {
   getClientProfile,
+  getClientDocumentOverview,
   getPreferenceCatalog,
   getClientProfessionalProfile,
   getClientFinancialProfile,
@@ -172,6 +181,8 @@ export function useRegistrationFlow(step) {
       requests.push(
         getOnboardingConsents(profile.preferences?.languageCode || "pt-BR"),
       );
+    const documentOverviewIndex =
+      step === 5 ? requests.push(getClientDocumentOverview()) - 1 : -1;
     const results = await Promise.allSettled(requests);
     assertClientSessionCurrent(session);
     if (!active) return;
@@ -246,6 +257,18 @@ export function useRegistrationFlow(step) {
         );
         hydrated.add(`documents:${variant}`);
       }
+      if (step === 5 && !hydrated.has(`document-mode:${variant}`)) {
+        const result = results[documentOverviewIndex];
+        if (result?.status !== "fulfilled")
+          throw (
+            result?.reason ||
+            new Error(
+              "Não foi possível conferir os arquivos já enviados. Tente novamente.",
+            )
+          );
+        restoreRegistrationUploadMode(documentDrafts[variant], result.value);
+        hydrated.add(`document-mode:${variant}`);
+      }
       documentCatalog.value = {
         region: registrationRegionOptions(
           variant,
@@ -263,6 +286,10 @@ export function useRegistrationFlow(step) {
       catalog.value.regions = documentCatalog.value.region;
     }
     if (!hydrated.has("registration-preferences")) {
+      Object.assign(
+        employmentDraft.value,
+        pepFromProfile(profile.personalDetails),
+      );
       for (const key of ["primaryCurrencyCode", "secondaryCurrencyCode"])
         employmentDraft.value[key] = profile.preferences?.[key] ?? null;
       hydrated.add("registration-preferences");
@@ -341,14 +368,16 @@ export function useRegistrationFlow(step) {
     notify("");
     try {
       if (!ready.value) await load();
-      const session = captureClientSession(),
-        profile = await getClientProfile();
+      const session = captureClientSession();
+      const [profile, status] = await Promise.all([
+        getClientProfile(),
+        getOnboardingStatus(),
+      ]);
       assertClientSessionCurrent(session);
       if (profile.customerId !== owner || !isClientSessionCurrent(ownerSession))
         throw new Error(
           "A sessão mudou. Recarregue para continuar com os dados salvos da sua conta.",
         );
-      const status = await getOnboardingStatus();
       assertClientSessionCurrent(session);
       if (!active) return;
       if (step !== 7 && status?.submission?.profileEditingLocked)
@@ -461,10 +490,17 @@ export function useRegistrationFlow(step) {
                 countryId: documentCountryId,
                 issuedOn: payload.issuedOn,
                 expiresOn: payload.expiresOn,
-                metadata: payload.data,
-                ...(draft.type !== "Passaporte"
+                metadata: {
+                  ...payload.data,
+                  uploadMode:
+                    draft.type === "Passaporte"
+                      ? "SingleFile"
+                      : draft.uploadMode || "FrontBack",
+                },
+                ...(draft.type !== "Passaporte" &&
+                draft.uploadMode !== "SingleFile"
                   ? { side: index === 0 ? "Front" : "Back" }
-                  : {}),
+                  : { side: "Complete" }),
               },
               profile.customerId,
             );
@@ -517,7 +553,11 @@ export function useRegistrationFlow(step) {
             "Endereço salvo. Este tipo de documento ainda não está disponível para envio. Entre em contato com seu assessor.",
           );
         const sides =
-            draft.type === "Passaporte" ? ["passport"] : ["front", "back"],
+            draft.type === "Passaporte"
+              ? ["passport"]
+              : draft.uploadMode === "SingleFile"
+                ? ["complete"]
+                : ["front", "back"],
           attachments = sides.map(
             (side) => draft.files[`${draft.type}:${side}`],
           );
@@ -529,6 +569,9 @@ export function useRegistrationFlow(step) {
         if (!reuse) await saveDocument(type, attachments);
       }
       if (step === 4) {
+        const errors = pepErrors(employmentDraft.value);
+        if (Object.keys(errors).length)
+          throw new Error(Object.values(errors)[0]);
         const [professional, financial] = await Promise.all([
           optionalProfile(getClientProfessionalProfile),
           optionalProfile(getClientFinancialProfile),
@@ -547,8 +590,25 @@ export function useRegistrationFlow(step) {
           await write(method, path, body);
           completedProfessionalWrites.set(path, signature);
         };
-        await savePart("put", "/api/v1/client/profile/professional-profile", p);
-        await savePart("put", "/api/v1/client/profile/financial-profile", f);
+        const outcomes = await Promise.allSettled([
+          savePart("put", "/api/v1/client/profile/professional-profile", p),
+          savePart("put", "/api/v1/client/profile/financial-profile", f),
+        ]);
+        const failure = outcomes.find((result) => result.status === "rejected");
+        if (failure) throw failure.reason;
+        const patch = currentProfilePatch(profile);
+        patch.personalDetails = {
+          gender: null,
+          maritalStatus: null,
+          nationality: null,
+          birthCity: null,
+          birthState: null,
+          motherName: null,
+          fatherName: null,
+          ...patch.personalDetails,
+          ...pepPayload(draft),
+        };
+        await savePart("patch", "/api/v1/client/profile", patch);
       }
 
       if (step === 6) {
@@ -654,6 +714,10 @@ export function useRegistrationFlow(step) {
           : `/cadastro/etapa-${step + 1}`,
       );
     } catch (error) {
+      console.warn(
+        "registration.failure",
+        JSON.stringify(registrationFailure(error, step)),
+      );
       notify(message(error));
     } finally {
       busy.value = false;
@@ -664,6 +728,10 @@ export function useRegistrationFlow(step) {
     try {
       await load();
     } catch (error) {
+      console.warn(
+        "registration.failure",
+        JSON.stringify(registrationFailure(error, step)),
+      );
       notify(message(error));
     } finally {
       busy.value = false;

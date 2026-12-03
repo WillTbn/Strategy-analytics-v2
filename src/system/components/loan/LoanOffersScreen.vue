@@ -1,5 +1,8 @@
 <template>
-  <section class="loan-offers-screen" :class="{'consortium-view': consortium}">
+  <section
+    class="loan-offers-screen"
+    :class="{ 'consortium-view': consortium }"
+  >
     <button
       type="button"
       class="offers-back"
@@ -689,4 +692,34 @@ button:focus-visible {
 }
 </style>
 
-<style scoped>.consortium-view header{max-width:1544px}</style>
+<style scoped>
+/* 1:51728: ofertas principais empilhadas, dentro do mesmo painel das demais. */
+.consortium-view header {
+  max-width: 800px;
+}
+.consortium-view .offers-body.consortium {
+  max-width: 800px;
+  gap: 40px;
+  padding: 24px 32px;
+  border: 2px solid #75cfff;
+  border-radius: 8px;
+  box-shadow: 0 0 48px 12px #00a3ff3d;
+}
+.consortium-view .offers-panel {
+  border: 0;
+  box-shadow: none;
+  margin: 0;
+}
+.consortium-view .featured-offers {
+  grid-template-columns: minmax(0, 380px);
+  gap: 24px;
+}
+.consortium-view .other-offers {
+  padding: 0;
+}
+@media (max-width: 599px) {
+  .consortium-view .offers-body.consortium {
+    padding: 16px;
+  }
+}
+</style>

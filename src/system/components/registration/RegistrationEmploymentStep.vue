@@ -30,6 +30,36 @@
       :disabled="busy"
       :error="errors.declaredNetWorth"
     />
+    <fieldset class="pep-fields" :disabled="busy">
+      <legend>Pessoa exposta politicamente (PEP)</legend>
+      <p>
+        Você exerce ou exerceu, nos últimos 5 anos, cargo ou função pública
+        relevante, ou é familiar ou pessoa próxima de alguém nessa condição?
+      </p>
+      <div class="pep-choices">
+        <button
+          v-for="choice in pepChoices"
+          :key="choice.value"
+          type="button"
+          :aria-pressed="form.pep === choice.value"
+          @click="form.pep = choice.value"
+        >
+          {{ choice.label }}
+        </button>
+      </div>
+      <p v-if="errors.pep" class="notice" role="alert">{{ errors.pep }}</p>
+      <div class="income-row">
+        <registration-field
+          v-for="field in pepFields(form.pep)"
+          :key="field.key"
+          :ref="(el) => (controls[field.key] = el)"
+          v-model="form[field.key]"
+          :field="field"
+          :disabled="busy"
+          :error="errors[field.key]"
+        />
+      </div>
+    </fieldset>
     <p v-if="notice" class="notice" role="status">{{ notice }}</p>
     <footer>
       <q-btn
@@ -45,7 +75,7 @@
         unelevated
         class="continue"
         :disable="busy"
-        :loading="busy"
+        :aria-busy="busy"
         ><span class="icon"
           ><img src="/system/icons/auth/enter.svg" alt="" /></span
         ><span>Continuar</span></q-btn
@@ -55,6 +85,7 @@
 </template>
 <script setup>
 import { nextTick, reactive, ref, watch } from "vue";
+import { pepChoices, pepFields } from "src/services/registrationPep";
 import RegistrationField from "./RegistrationDocumentField.vue";
 import {
   employmentFields,
@@ -97,6 +128,42 @@ const submit = async () => {
 };
 </script>
 <style scoped>
+.pep-fields {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.pep-fields legend {
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+.pep-fields > p {
+  color: #ffffff99;
+  font-size: 13px;
+}
+.pep-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+.pep-choices button {
+  border: 1px solid #ffffff33;
+  border-radius: 8px;
+  padding: 10px 16px;
+  color: white;
+  background: #ffffff0a;
+  cursor: pointer;
+}
+.pep-choices button[aria-pressed="true"] {
+  border-color: #00a3ff;
+  background: #00a3ff24;
+}
+.pep-choices button:focus-visible {
+  outline: 2px solid #00a3ff;
+  outline-offset: 3px;
+}
 .registration-employment {
   display: flex;
   flex-direction: column;
