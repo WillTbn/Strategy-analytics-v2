@@ -65,6 +65,18 @@ const clearSession = () => {
   Cookies.remove(userCookie, cookieOptions);
 };
 
+// Keep the registration step across an expired session without retaining
+// credentials or sending the user into a protected route before logging in.
+const expireSession = () => {
+  resetClientSession();
+  if (window.location.pathname === "/login") return;
+  const path = window.location.pathname;
+  const next = /^\/cadastro\/etapa-[3-7](?:\/[a-z-]+)?$/.test(path)
+    ? `&next=${encodeURIComponent(path)}`
+    : "";
+  window.location.assign(`/login?session=expired${next}`);
+};
+
 export const resetClientSession = () => {
   const version = sessionFence.advance();
   refreshPromise = null;
@@ -104,7 +116,11 @@ clientApi.interceptors.response.use(
   async (error) => {
     const original = error.config;
     sessionFence.assertCurrent(original?.sessionSnapshot);
-    if (error.response?.status !== 401 || original?.skipAuthRefresh || original?._authRetry) {
+    if (error.response?.status !== 401 || original?.skipAuthRefresh) {
+      return Promise.reject(error);
+    }
+    if (original?._authRetry) {
+      expireSession();
       return Promise.reject(error);
     }
     original._authRetry = true;
@@ -126,8 +142,7 @@ clientApi.interceptors.response.use(
       return clientApi(original);
     } catch (refreshError) {
       if (!sessionFence.isCurrent(original.sessionSnapshot)) return Promise.reject(refreshError);
-      resetClientSession();
-      if (window.location.pathname !== "/login") window.location.assign("/login?session=expired");
+      expireSession();
       return Promise.reject(refreshError);
     }
   },

@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 
 // Exercise the real interceptors with deferred responses, without contacting the API.
-async function harness() {
+async function harness(pathname = "/system/dashboard") {
   const cookies = new Map([["SA_token", "session-a"], ["SA_refresh", "refresh-a"]]);
   const requests = [], redirects = [];
   let requestHandler, successHandler, failureHandler, resolveRefresh, rejectRefresh;
@@ -25,7 +25,7 @@ async function harness() {
   const context = vm.createContext({
     process: { env: {} }, Date, Set, Number, Math,
     crypto: { randomUUID: () => "test-key" },
-    window: { location: { pathname: "/system/dashboard", assign: path => redirects.push(path) } },
+    window: { location: { pathname, assign: path => redirects.push(path) } },
   });
   const modules = new Map();
   for (const [name, values] of Object.entries({
@@ -126,4 +126,35 @@ test("login checks the submitted email and the API identity before entering", as
     assert.throws(() => h.identity("a@example.test", payload, user), /confirmar a identidade/);
   }
   assert.throws(() => h.identity("a@example.test", {}, { id: "a", email: "a@example.test" }));
+});
+
+
+test("a renewed token rejected by the API expires the session instead of stranding the wizard", async () => {
+  const h = await harness("/cadastro/etapa-5/br");
+  const pending = h.unauthorized(h.request());
+  h.resolve({ accessToken: "renewed-a", refreshToken: "refresh-new" });
+  await pending;
+  const retried = h.requests.at(-1);
+  assert.equal(retried._authRetry, true);
+  await assert.rejects(h.unauthorized(retried));
+  assert.equal(h.cookies.has("SA_token"), false);
+  assert.equal(h.cookies.has("SA_refresh"), false);
+  assert.deepEqual(h.redirects, ["/login?session=expired&next=%2Fcadastro%2Fetapa-5%2Fbr"]);
+  assert.equal(h.requests.filter(r => r.url === "/api/v1/auth/refresh").length, 1);
+});
+
+test("missing refresh token returns an incomplete registration to login with its step", async () => {
+  const h = await harness("/cadastro/etapa-4");
+  h.cookies.delete("SA_refresh");
+  await assert.rejects(h.unauthorized(h.request()));
+  assert.equal(h.cookies.has("SA_token"), false);
+  assert.deepEqual(h.redirects, ["/login?session=expired&next=%2Fcadastro%2Fetapa-4"]);
+});
+
+test("an expired session on login is cleared without another login redirect", async () => {
+  const h = await harness("/login");
+  h.cookies.delete("SA_refresh");
+  await assert.rejects(h.unauthorized(h.request()));
+  assert.equal(h.cookies.has("SA_token"), false);
+  assert.deepEqual(h.redirects, []);
 });

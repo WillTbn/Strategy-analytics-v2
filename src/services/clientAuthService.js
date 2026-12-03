@@ -31,7 +31,7 @@ export async function login({ email, password }) {
  * @returns {Promise<object>} { id, name, email, roles, workspaceId, workspaceIds }
  */
 export async function getCurrentUser() {
-  const { data } = await clientApi.get("/api/v1/auth/me");
+  const { data } = await clientApi.get("/api/v1/auth/me", { timeout: 15000 });
   return data?.data ?? data;
 }
 
@@ -42,7 +42,7 @@ export async function getCurrentUser() {
  * @returns {Promise<object>}
  */
 export async function clientPing() {
-  const { data } = await clientApi.get("/api/v1/client/auth/ping");
+  const { data } = await clientApi.get("/api/v1/client/auth/ping", { timeout: 15000 });
   return data?.data ?? data;
 }
 
