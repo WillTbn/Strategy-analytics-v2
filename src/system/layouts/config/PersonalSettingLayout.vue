@@ -242,7 +242,7 @@
 import { computed, reactive, ref } from "vue";
 import { QInput } from "quasar";
 import ProfilePhoneField from "src/system/components/setting/ProfilePhoneField.vue";
-import { normalizePhoneNumber } from "src/services/phoneVerification";
+import { validateProfilePhoneChanges } from "src/services/phoneVerification";
 import MoneyInput from "src/system/components/form/MoneyInput.vue";
 import { saveProfileJob, profileJobChanges } from "src/services/profileJobEdit";
 import useClientProfile from "src/composables/system/useClientProfile";
@@ -527,18 +527,12 @@ const save = async (section) => {
   const session = captureClientSession();
   try {
     if (section.key === "basic") {
-      for (const key of ["phone", "secondaryPhone"]) {
-        const number = normalizePhoneNumber(draft[key]);
-        if (
-          (number !== normalizePhoneNumber(phoneBaseline[key]) ||
-            phoneCountryChanged[key]) &&
-          !(key === "secondaryPhone" && !number) &&
-          verifiedPhones[key] !== number
-        )
-          throw new Error(
-            "Confirme o novo celular por código antes de salvar. O número anterior foi preservado.",
-          );
-      }
+      validateProfilePhoneChanges(
+        draft,
+        phoneBaseline,
+        verifiedPhones,
+        phoneCountryChanged,
+      );
       await updateClientProfile(basicProfilePatch(fullProfile, draft));
     }
     if (section.key === "location")

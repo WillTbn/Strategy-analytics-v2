@@ -7,7 +7,10 @@ import {
   addressRegistrationPatch,
   registrationResidentialAddress,
 } from "../src/services/registrationIntegration.js";
-import { verificationCountdown } from "../src/services/phoneVerification.js";
+import {
+  verificationCountdown,
+  validateProfilePhoneChanges,
+} from "../src/services/phoneVerification.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -156,4 +159,43 @@ test("step5 hydrates a pre-created draft and reuses a unique active residential 
     assert.equal(other.values.postalCode, "01001000");
     assert.ok(other.values.street);
   }
+});
+
+test("profile saves require confirmation for changed country/number, retain primary phone and allow optional secondary removal", () => {
+  const baseline = {
+    phone: "+5511999990001",
+    secondaryPhone: "+5511999990002",
+  };
+  assert.doesNotThrow(() =>
+    validateProfilePhoneChanges({ ...baseline, secondaryPhone: "" }, baseline, {
+      phone: "",
+      secondaryPhone: "",
+    }),
+  );
+  assert.throws(
+    () =>
+      validateProfilePhoneChanges({ ...baseline, phone: "" }, baseline, {
+        phone: "",
+        secondaryPhone: "",
+      }),
+    /novo celular/,
+  );
+  assert.throws(
+    () =>
+      validateProfilePhoneChanges(
+        baseline,
+        baseline,
+        { phone: "", secondaryPhone: "" },
+        { phone: true },
+      ),
+    /por código/,
+  );
+  const next = { ...baseline, phone: "+12025550101" };
+  assert.throws(
+    () => validateProfilePhoneChanges(next, baseline, { phone: "" }),
+    /por código/,
+  );
+  assert.doesNotThrow(() =>
+    validateProfilePhoneChanges(next, baseline, { phone: next.phone }),
+  );
 });

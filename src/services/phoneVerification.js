@@ -87,3 +87,27 @@ export function createPhoneVerification(state, deps) {
     },
   };
 }
+
+export function validateProfilePhoneChanges(
+  draft,
+  baseline,
+  verified,
+  changedCountries = {},
+) {
+  for (const key of ["phone", "secondaryPhone"]) {
+    const number = normalizePhoneNumber(draft[key]),
+      previous = normalizePhoneNumber(baseline[key]);
+    if (key === "phone" && previous && !number)
+      throw new Error(
+        "Informe e confirme o novo celular antes de salvar. O número anterior foi preservado.",
+      );
+    if (
+      (number !== previous || changedCountries[key]) &&
+      !(key === "secondaryPhone" && !number) &&
+      verified[key] !== number
+    )
+      throw new Error(
+        "Confirme o novo celular por código antes de salvar. O número anterior foi preservado.",
+      );
+  }
+}
