@@ -130,6 +130,7 @@
       <div
         v-else-if="editing === section.key"
         class="row q-col-gutter-md q-mt-sm"
+        :class="{ 'basic-fields-edit': section.key === 'basic' }"
       >
         <label-form
           v-for="field in section.editFields"
@@ -180,7 +181,13 @@
             :original="phoneBaseline[field.key]"
             :label="field.title"
             :disabled="saving"
+            :residence-country="
+              profile.catalog.state.value?.residenceCountryIsoCode
+            "
+            :countries="profile.catalog.state.value?.countries || []"
+            :locale="profile.catalog.state.value?.locale || 'pt-BR'"
             @verified="verifiedPhones[field.key] = $event"
+            @country-changed="phoneCountryChanged[field.key] = $event"
           />
           <component
             v-else
@@ -342,6 +349,8 @@ const fieldClass = (section, key) => {
         : section === "job"
           ? 3
           : 6;
+  if (section === "basic" && ["email", "phone", "secondaryPhone"].includes(key))
+    return "profile-contact-field profile-contact-field--" + key;
   return "col-12 col-sm-6 col-md-" + width;
 };
 const editing = ref(null),
@@ -354,7 +363,13 @@ let original = "",
   trustedBaseline = null;
 const phoneBaseline = reactive({ phone: "", secondaryPhone: "" });
 const verifiedPhones = reactive({ phone: "", secondaryPhone: "" });
-const changed = computed(() => JSON.stringify(draft) !== original);
+const phoneCountryChanged = reactive({ phone: false, secondaryPhone: false });
+const changed = computed(
+  () =>
+    JSON.stringify(draft) !== original ||
+    (editing.value === "basic" &&
+      Object.values(phoneCountryChanged).some(Boolean)),
+);
 const discard = () => {
   if (saving.value) return;
   editing.value = null;
@@ -490,6 +505,7 @@ const edit = async (section) => {
     if (section.key === "basic") {
       for (const key of ["phone", "secondaryPhone"]) {
         phoneBaseline[key] = values[key] || "";
+        phoneCountryChanged[key] = false;
         verifiedPhones[key] = "";
       }
     }
@@ -514,7 +530,8 @@ const save = async (section) => {
       for (const key of ["phone", "secondaryPhone"]) {
         const number = normalizePhoneNumber(draft[key]);
         if (
-          number !== normalizePhoneNumber(phoneBaseline[key]) &&
+          (number !== normalizePhoneNumber(phoneBaseline[key]) ||
+            phoneCountryChanged[key]) &&
           !(key === "secondaryPhone" && !number) &&
           verifiedPhones[key] !== number
         )
@@ -683,5 +700,30 @@ const save = async (section) => {
 .profile-edit-field.q-field--focused :deep(.q-field__control) {
   outline: 2px solid #00a3ff;
   outline-offset: 2px;
+}
+</style>
+
+<style scoped>
+@media (min-width: 1440px) {
+  .basic-fields-edit > .profile-contact-field {
+    flex: none;
+    width: 436px;
+  }
+  .basic-fields-edit > .profile-contact-field--email {
+    width: calc(100% - 872px);
+  }
+}
+@media (max-width: 1439px) {
+  .basic-fields-edit > .profile-contact-field {
+    width: 50%;
+  }
+  .basic-fields-edit > .profile-contact-field--email {
+    width: 100%;
+  }
+}
+@media (max-width: 799px) {
+  .basic-fields-edit > .profile-contact-field {
+    width: 100%;
+  }
 }
 </style>

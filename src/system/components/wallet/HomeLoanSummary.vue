@@ -1,12 +1,27 @@
 <template>
-  <section class="home-loans">
+  <section v-if="access !== 'hidden'" class="home-loans">
     <header>
       <h2>Empréstimos</h2>
-      <router-link to="/system/leverage"
+      <router-link v-if="level != null && level >= 3" to="/system/leverage"
         >Ver mais <IconArrowRight width="24" height="24"
       /></router-link>
     </header>
-    <p v-if="loading" role="status">Carregando empréstimos…</p>
+    <home-level-lock
+      v-if="access === 'locked'"
+      :level="level"
+      :required-level="3"
+      description="A área de Empréstimos fica disponível a partir do Nível 3. Veja no seu Perfil o que falta para subir de nível."
+    />
+    <p v-else-if="access === 'unknown'" role="status">
+      {{
+        levelError
+          ? "Não foi possível verificar o nível do perfil."
+          : "Carregando empréstimos…"
+      }}
+    </p>
+    <p v-else-if="access === 'loading'" role="status">
+      Carregando empréstimos…
+    </p>
     <div v-else-if="error" role="alert">
       Não foi possível consultar os empréstimos.
       <q-btn flat no-caps label="Tentar novamente" @click="$emit('retry')" />
@@ -22,14 +37,26 @@
 </template>
 <script setup>
 import { computed } from "vue";
+import HomeLevelLock from "./HomeLevelLock.vue";
+import { homeLevelState } from "src/services/homeLevelAccess";
 import CardResumeLeverage from "src/system/components/cardResume/CardResumeLeverage.vue";
 // Presentation only: amounts and repayment percentages must come from a confirmed projection.
 const props = defineProps({
   model: { type: Object, default: () => ({}) },
   loading: Boolean,
+  level: { type: Number, default: null },
+  rows: { type: Array, default: null },
+  levelError: { type: [String, Object], default: null },
   error: { type: [String, Object], default: null },
 });
 defineEmits(["retry"]);
+const access = computed(() =>
+  homeLevelState(props.level, 3, {
+    loading: props.loading,
+    error: props.error,
+    rows: props.rows,
+  }),
+);
 const cards = computed(() => [
   {
     title: "Empréstimos Vigentes",

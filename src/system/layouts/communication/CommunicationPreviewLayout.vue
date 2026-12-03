@@ -5,23 +5,45 @@
         <h2 class="text-h7">
           Comunicações
           <q-btn
+            v-if="level != null && level >= 2"
+            class="communication-expand"
             outline
             color="primary"
             dense
             no-caps
             @click.prevent="$emit('left')"
           >
-            <IconWindowMaximize width="24" height="24" color="white" />
+            <img src="/figma/qa-eric/communication-expand.svg" alt="" />
           </q-btn>
-          <q-btn color="primary" flat no-caps :to="{ path: 'communication' }">
+          <q-btn
+            v-if="level != null && level >= 2"
+            color="primary"
+            flat
+            no-caps
+            class="communication-more"
+            :to="{ path: '/system/communication' }"
+          >
             Ver mais
-            <IconArrowRight class="q-ml-xs" />
+            <img src="/figma/qa-eric/communication-more.svg" alt="" />
           </q-btn>
         </h2>
       </div>
       <div class="">
+        <home-level-lock
+          v-if="level != null && level < 2"
+          :level="level"
+          :required-level="2"
+          description="Os comunicados, insights e relatórios econômicos da Strategy ficam disponíveis a partir do Nível 2. Veja no seu Perfil o que falta para subir de nível."
+        />
+        <p v-else-if="level == null" role="status">
+          {{
+            levelError
+              ? "Não foi possível verificar o nível do perfil."
+              : "Carregando comunicações…"
+          }}
+        </p>
         <communication-directory
-          v-if="state"
+          v-else-if="state"
           :state="state"
           preview
           :draft="{}"
@@ -32,10 +54,14 @@
 </template>
 
 <script setup>
-import { IconWindowMaximize } from "@tabler/icons-vue";
 import { defineComponent } from "vue";
 import CommunicationDirectory from "./CommunicationDirectory.vue";
-defineProps({ state: { type: Object, default: null } });
+import HomeLevelLock from "src/system/components/wallet/HomeLevelLock.vue";
+defineProps({
+  state: { type: Object, default: null },
+  level: { type: Number, default: null },
+  levelError: { type: [String, Object], default: null },
+});
 import CommunicationLayout from "./CommunicationLayout.vue";
 defineComponent({
   name: "CommunicationPreviewLayout",
@@ -61,5 +87,31 @@ const emit = defineEmits(["left"]);
     700 24px/1.5 Inter,
     sans-serif;
   margin: 0 0 24px;
+}
+</style>
+
+<style scoped>
+h2 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.communication-expand {
+  min-width: 34px;
+  min-height: 34px;
+  padding: 4px;
+  border-radius: 4px;
+}
+.communication-more {
+  padding: 0;
+  min-height: 24px;
+  font:
+    500 20px/1 Roboto,
+    sans-serif;
+  letter-spacing: 0.5px;
+}
+.communication-more :deep(.q-btn__content) {
+  gap: 8px;
 }
 </style>

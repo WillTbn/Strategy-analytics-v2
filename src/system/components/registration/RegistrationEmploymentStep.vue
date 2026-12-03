@@ -151,14 +151,19 @@ const submit = async () => {
 .pep-choices button {
   border: 1px solid #ffffff33;
   border-radius: 8px;
-  padding: 10px 16px;
-  color: white;
+  min-height: 39px;
+  padding: 10px 20px;
+  font:
+    500 14px/17px Inter,
+    sans-serif;
+  color: #ffffffb8;
   background: #ffffff0a;
   cursor: pointer;
 }
 .pep-choices button[aria-pressed="true"] {
-  border-color: #00a3ff;
+  border-color: #00a3ffe6;
   background: #00a3ff24;
+  color: #fff;
 }
 .pep-choices button:focus-visible {
   outline: 2px solid #00a3ff;
@@ -240,5 +245,17 @@ footer {
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
   }
+}
+</style>
+
+<style scoped>
+.registration-employment :deep(.q-field__control:before) {
+  border: 1px solid #dcdcdc !important;
+}
+.registration-employment :deep(.q-field__control:after) {
+  display: none;
+}
+.registration-employment :deep(.q-field--error .q-field__control:before) {
+  border-color: var(--q-negative) !important;
 }
 </style>

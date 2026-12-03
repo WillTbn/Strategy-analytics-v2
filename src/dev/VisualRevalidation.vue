@@ -42,6 +42,7 @@
             "
           />
         </div>
+        <eric-qa-states v-else-if="scenario === 'eric-qa'" />
         <visual-home v-else-if="scenario.startsWith('home-')" />
         <profile-page v-else-if="scenario === 'profile'" />
         <property-loan-documents
@@ -97,8 +98,9 @@ import { Dark } from "quasar";
 Dark.set(true);
 import { installVisualAdapter } from "./visualFixtures";
 import VisualHome from "./VisualHome.vue";
+import EricQaStates from "./EricQaStates.vue";
 import ProfilePage from "src/system/pages/Config/ProfilePage.vue";
-const restoreAdapter = installVisualAdapter();
+const restoreAdapter = installVisualAdapter({ phoneVerification: true });
 onScopeDispose(restoreAdapter);
 import NavbarLayout from "src/system/layouts/NavbarLayout.vue";
 import ContractDetailDashboard from "src/system/components/contract/ContractDetailDashboard.vue";
@@ -108,6 +110,7 @@ import LoanOffersScreen from "src/system/components/loan/LoanOffersScreen.vue";
 import CollateralRequestWizard from "src/system/components/loan/CollateralRequestWizard.vue";
 import { newSecuredDraft } from "src/services/loanRequestDraft";
 const scenarios = [
+  "eric-qa",
   "contract-standard",
   "contract-grouped",
   "contract-app",

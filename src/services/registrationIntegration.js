@@ -40,6 +40,30 @@ export function personalRegistrationPatch(profile, draft) {
   };
   return patch;
 }
+export function registrationResidentialAddress(addresses = []) {
+  const rows = (addresses || []).filter(
+    (a) =>
+      a.kind === "Residential" &&
+      (!a.status || a.status === "Active") &&
+      !a.archivedAtUtc,
+  );
+  const primary = rows.filter((a) => a.isPrimary);
+  if (primary.length > 1 || (!primary.length && rows.length > 1))
+    throw new Error(
+      "Não foi possível identificar o endereço residencial para retomar o cadastro. Confira com seu assessor.",
+    );
+  return primary[0] || rows[0] || null;
+}
+export function hydrateRegistrationAddressDraft(draft, profile, variant) {
+  const address = registrationResidentialAddress(profile.addresses);
+  if (address)
+    Object.assign(draft.values, registrationAddressValues(address, variant));
+  draft.parents = [
+    { name: profile.personalDetails?.motherName || "", absent: false },
+    { name: profile.personalDetails?.fatherName || "", absent: false },
+  ];
+  return draft;
+}
 // Only variants with a separate number field split the portal's "street, number"
 // representation. Keep ambiguous/legacy lines intact instead of inventing a number.
 export function registrationAddressValues(address, variant) {
@@ -86,9 +110,10 @@ export function addressRegistrationPatch(
     );
   if (!nullable(values.street) || !nullable(values.city))
     throw new Error("Informe o logradouro e a cidade para salvar o endereço.");
-  const existing = patch.addresses.find(
-    (a) => a.kind === "Residential" && a.isPrimary,
-  );
+  const selected = registrationResidentialAddress(profile.addresses);
+  const existing = selected
+    ? patch.addresses.find((a) => a.id === selected.id)
+    : null;
   const address = {
     id: existing?.id ?? null,
     kind: "Residential",

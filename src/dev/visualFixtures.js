@@ -1,4 +1,4 @@
-// Development-only fixtures. The adapter rejects every unlisted request and every write.
+// Development-only fixtures. Unlisted calls/writes are rejected; optional SMS responses never contact a provider.
 import { clientApi } from "src/services/clientApi";
 export const profile = {
   displayName: "Cliente de Revisão Visual",
@@ -37,12 +37,41 @@ export const profile = {
   },
   submission: { status: "Approved", profileEditingLocked: false },
 };
-export function installVisualAdapter() {
+export function installVisualAdapter({ phoneVerification = false } = {}) {
   const previous = clientApi.defaults.adapter;
   const data = {
     "/api/v1/client/profile/summary": profile,
     "/api/v1/client/profile": {
-      contacts: [{ kind: "SecondaryPhone", value: "00000000000" }],
+      birthDate: profile.birthDate,
+      names: [
+        {
+          id: "fixture-name",
+          kind: "Legal",
+          displayName: profile.displayName,
+          isPrimary: true,
+        },
+      ],
+      personalDetails: profile.personalDetails,
+      contacts: [
+        {
+          kind: "Email",
+          value: "qa@example.invalid",
+          isPrimary: true,
+          status: "Active",
+        },
+        {
+          kind: "MobilePhone",
+          value: "+5511999990001",
+          isPrimary: true,
+          status: "Active",
+        },
+        {
+          kind: "SecondaryPhone",
+          value: "+5511999990002",
+          isPrimary: false,
+          status: "Active",
+        },
+      ],
     },
     "/api/v1/client/onboarding/status": {
       documentLevel: 2,
@@ -50,10 +79,11 @@ export function installVisualAdapter() {
     },
     "/api/v1/client/profile/preferences": {
       languageCode: "pt-BR",
+      countryIsoCode: "BR",
       primaryCurrencyCode: "BRL",
     },
     "/api/v1/preferences/catalog": {
-      countries: [],
+      countries: [{ id: "br", isoCode: "BR", name: "Brasil" }],
       genders: [],
       maritalStatuses: [],
     },
@@ -74,6 +104,27 @@ export function installVisualAdapter() {
     "/api/v1/client/profile/documents/progress": { sections: [] },
   };
   clientApi.defaults.adapter = async (config) => {
+    if (
+      phoneVerification &&
+      config.method === "post" &&
+      [
+        "/api/v1/users/me/phone-verification/request",
+        "/api/v1/users/me/phone-verification/confirm",
+      ].includes(config.url)
+    ) {
+      const payload =
+        typeof config.data === "string" ? JSON.parse(config.data) : config.data;
+      const result = config.url.endsWith("/request")
+        ? { accepted: true }
+        : { succeeded: payload.code === "111111" };
+      return {
+        config,
+        status: 200,
+        statusText: "OK",
+        headers: {},
+        data: { success: true, data: result },
+      };
+    }
     if (config.method !== "get" || !Object.hasOwn(data, config.url))
       throw new Error("Cenário visual local: operação não configurada.");
     return {

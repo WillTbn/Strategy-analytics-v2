@@ -28,6 +28,7 @@
     "axios": "^1.11.0",
     "bootstrap": "^5.3.7",
     "dotenv": "^17.2.1",
+    "libphonenumber-js": "^1.13.18",
     "pdfjs-dist": "^5.4.54",
     "pinia": "^3.0.3",
     "qrcode.vue": "^3.6.0",

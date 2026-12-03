@@ -59,7 +59,10 @@ export default function useClientProfile({ full = false } = {}) {
       getPreferenceCatalog(),
       getClientPreferences(),
     ]);
-    return localizedCountryCatalog(catalog, preferences.languageCode);
+    return {
+      ...localizedCountryCatalog(catalog, preferences.languageCode),
+      residenceCountryIsoCode: preferences.countryIsoCode,
+    };
   }, "as opções do perfil");
   const summary = resource(async () => {
     if (!full) return getClientProfileSummary();

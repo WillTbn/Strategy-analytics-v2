@@ -1,0 +1,20 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="icon/cadeado" clip-path="url(#clip0_0_386)">
+<path id="Vector" d="M34 0.5H14C6.54416 0.5 0.5 6.54416 0.5 14V34C0.5 41.4558 6.54416 47.5 14 47.5H34C41.4558 47.5 47.5 41.4558 47.5 34V14C47.5 6.54416 41.4558 0.5 34 0.5Z" fill="white" fill-opacity="0.04" stroke="white" stroke-opacity="0.2"/>
+<g id="lock" clip-path="url(#clip1_0_386)">
+<g id="Vector_2">
+</g>
+<path id="Vector_3" d="M17 25C17 24.4696 17.2107 23.9609 17.5858 23.5858C17.9609 23.2107 18.4696 23 19 23H29C29.5304 23 30.0391 23.2107 30.4142 23.5858C30.7893 23.9609 31 24.4696 31 25V31C31 31.5304 30.7893 32.0391 30.4142 32.4142C30.0391 32.7893 29.5304 33 29 33H19C18.4696 33 17.9609 32.7893 17.5858 32.4142C17.2107 32.0391 17 31.5304 17 31V25Z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#00A3FF"/>
+<path id="Vector_4" d="M23 28C23 28.2652 23.1054 28.5196 23.2929 28.7071C23.4804 28.8946 23.7348 29 24 29C24.2652 29 24.5196 28.8946 24.7071 28.7071C24.8946 28.5196 25 28.2652 25 28C25 27.7348 24.8946 27.4804 24.7071 27.2929C24.5196 27.1054 24.2652 27 24 27C23.7348 27 23.4804 27.1054 23.2929 27.2929C23.1054 27.4804 23 27.7348 23 28Z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#00A3FF"/>
+<path id="Vector_5" d="M20 23V19C20 17.9391 20.4214 16.9217 21.1716 16.1716C21.9217 15.4214 22.9391 15 24 15C25.0609 15 26.0783 15.4214 26.8284 16.1716C27.5786 16.9217 28 17.9391 28 19V23" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#00A3FF"/>
+</g>
+</g>
+<defs>
+<clipPath id="clip0_0_386">
+<rect width="48" height="48" fill="white"/>
+</clipPath>
+<clipPath id="clip1_0_386">
+<rect width="24" height="24" fill="white" transform="translate(12 12)"/>
+</clipPath>
+</defs>
+</svg>

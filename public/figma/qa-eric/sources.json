@@ -1,0 +1,33 @@
+{
+  "figmaFile": "BaDXlWpxbIoY4azOaQnXgv",
+  "frames": [
+    "353:23783",
+    "359:23793",
+    "323:23765",
+    "318:23693"
+  ],
+  "downloadedFigmaAssets": [
+    "level-lock.svg",
+    "unlock-arrow.svg",
+    "phone-chevron.svg",
+    "phone.svg",
+    "confirmed-dot.svg",
+    "country-search.svg",
+    "communication-expand.svg",
+    "communication-more.svg",
+    "communication-empty.svg"
+  ],
+  "flags": {
+    "source": "country-flag-icons",
+    "version": "1.6.20",
+    "license": "MIT; flags/LICENSE.txt",
+    "reason": "Local country flags preserve the approved flag/code selector on Windows, where regional flag emoji otherwise render as letters.",
+    "renderedSize": "16x12",
+    "network": "local assets; dropdown images load lazily"
+  },
+  "phoneMetadata": {
+    "source": "libphonenumber-js",
+    "version": "1.13.18",
+    "purpose": "All supported country calling codes and splitting E.164 values; no invented calling-code table."
+  }
+}

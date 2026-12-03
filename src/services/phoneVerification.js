@@ -1,3 +1,7 @@
+export const verificationCountdown = (seconds) => {
+  const value = Math.max(0, Math.min(60, Math.ceil(seconds)));
+  return Math.floor(value / 60) + ":" + String(value % 60).padStart(2, "0");
+};
 export const normalizePhoneNumber = (value) =>
   String(value || "")
     .trim()

@@ -1,3 +1,4 @@
+import { hydrateRegistrationAddressDraft } from "src/services/registrationIntegration";
 import { beginRegistrationLoading } from "src/services/registrationLoading";
 import { registrationFailure } from "src/services/registrationFailure";
 import { getOnboardingConsents } from "src/services/registrationConsents";
@@ -47,7 +48,6 @@ import {
 import {
   personalRegistrationPatch,
   addressRegistrationPatch,
-  registrationAddressValues,
   professionalRegistrationPayload,
   financialRegistrationPayload,
   contactRegistrationPayload,
@@ -255,23 +255,13 @@ export function useRegistrationFlow(step) {
       activeDocumentVariant.value;
     if (variant) {
       activeDocumentVariant.value = variant;
-      if (!documentDrafts[variant]) {
-        const draft = newRegistrationDocuments(variant),
-          address = profile.addresses?.find(
-            (a) => a.kind === "Residential" && a.isPrimary,
-          );
-        if (address)
-          Object.assign(
-            draft.values,
-            registrationAddressValues(address, variant),
-          );
-        draft.parents = [
-          { name: profile.personalDetails?.motherName || "", absent: false },
-          { name: profile.personalDetails?.fatherName || "", absent: false },
-        ];
-        documentDrafts[variant] = draft;
-      }
+      documentDrafts[variant] ||= newRegistrationDocuments(variant);
       if (!hydrated.has(`documents:${variant}`)) {
+        hydrateRegistrationAddressDraft(
+          documentDrafts[variant],
+          profile,
+          variant,
+        );
         hydrateRegistrationDocuments(
           documentDrafts[variant],
           profile,

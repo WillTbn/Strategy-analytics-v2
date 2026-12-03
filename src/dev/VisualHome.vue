@@ -9,9 +9,10 @@
     /><resume-contracts-layout
       :state="state"
       :presentations="presentations"
-    /><communication-preview-layout :state="communication" /><home-loan-summary
-      :model="loans"
-    />
+    /><communication-preview-layout
+      :state="communication"
+      :level="3"
+    /><home-loan-summary :model="loans" :level="3" :rows="[{ id: 'qa' }]" />
   </div>
 </template>
 <script setup>

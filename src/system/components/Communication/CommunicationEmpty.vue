@@ -6,7 +6,7 @@
     <img
       :src="
         preview
-          ? '/img/communication/empty-preview.svg'
+          ? '/figma/qa-eric/communication-empty.svg'
           : '/img/communication/empty.svg'
       "
       alt=""

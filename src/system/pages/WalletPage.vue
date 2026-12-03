@@ -1,7 +1,7 @@
 <template>
   <q-page class="WalletPage q-ma-lg">
     <div class="row q-gutter-x-md justify-around">
-      <div :class="dashboard.communication_left ? 'col-12 col-lg-9' : 'col-12'">
+      <div :class="communicationsExpanded ? 'col-12 col-lg-9' : 'col-12'">
         <balancecurrent-layout
           :home="home.state"
           :wallets="wallets.state"
@@ -13,18 +13,24 @@
         />
         <resume-contracts-layout :state="home.state" @retry="loadHome" />
         <communication-preview-layout
-          v-if="!dashboard.communication_left"
+          v-if="!communicationsExpanded"
+          :level="profileLevel"
+          :level-error="profile.state.error"
           @left="dashboard.communication_left = true"
         />
         <home-loan-summary
           :model="loanModel"
+          :level="profileLevel"
+          :level-error="profile.state.error"
+          :rows="loans.state.data"
           :loading="loans.state.loading"
           :error="loans.state.error"
           @retry="loadLoans"
         />
       </div>
-      <div :class="dashboard.communication_left ? 'col-12 col-lg' : 'hidden'">
+      <div :class="communicationsExpanded ? 'col-12 col-lg' : 'hidden'">
         <communication-preview-left-layout
+          v-if="communicationsExpanded"
           @fadeLeft="dashboard.communication_left = false"
         />
       </div>
@@ -42,6 +48,7 @@ import { storeToRefs } from "pinia";
 import { useStoreLayout } from "src/stores/layoutStore";
 import { useFinanceResource } from "src/composables/useFinanceResource";
 import { financeGet, money } from "src/services/financeService";
+import { confirmedProfileLevel } from "src/services/homeLevelAccess";
 import { listClientLoans, homeLoanSummary } from "src/services/clientLoans";
 import { projectClientWallets } from "src/services/portfolioProjection";
 import { withConfirmedEmptyHome } from "src/services/homeWalletCards";
@@ -59,6 +66,15 @@ const wallets = useFinanceResource();
 const deposits = useFinanceResource();
 const profile = useFinanceResource();
 const loans = useFinanceResource();
+const profileLevel = computed(() =>
+  confirmedProfileLevel(profile.state.data?.documentLevel),
+);
+const communicationsExpanded = computed(
+  () =>
+    profileLevel.value != null &&
+    profileLevel.value >= 2 &&
+    dashboard.communication_left,
+);
 const loanModel = computed(() =>
   homeLoanSummary(
     loans.state.error || loans.state.loading ? null : loans.state.data,

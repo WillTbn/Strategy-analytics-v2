@@ -8,13 +8,38 @@ export function pepFields(kind) {
   return [
     ...(kind === "Related"
       ? [
-          { key: "pepName", label: "Nome da pessoa" },
-          { key: "pepRelationship", label: "Relação com ela" },
+          {
+            key: "pepName",
+            label: "Nome da pessoa",
+            placeholder: "Nome completo",
+          },
+          {
+            key: "pepRelationship",
+            label: "Relação com ela",
+            placeholder: "Ex.: cônjuge, pai, sócio",
+          },
         ]
       : []),
-    { key: "pepRole", label: "Cargo ou função" },
-    { key: "pepOrganization", label: "Órgão" },
-    ...(kind === "Holder" ? [{ key: "pepPeriod", label: "Período" }] : []),
+    {
+      key: "pepRole",
+      label:
+        kind === "Related" ? "Cargo ou função da pessoa" : "Cargo ou função",
+      placeholder: "Ex.: Vereador",
+    },
+    {
+      key: "pepOrganization",
+      label: "Órgão",
+      placeholder: "Ex.: Câmara Municipal",
+    },
+    ...(kind === "Holder"
+      ? [
+          {
+            key: "pepPeriod",
+            label: "Período",
+            placeholder: "Ex.: 2021 a 2024",
+          },
+        ]
+      : []),
   ];
 }
 export function pepErrors(draft) {
@@ -80,8 +105,14 @@ export function pepFromProfile(details = {}) {
       details[structuredFields[field.key][0]] ??
       ((details.politicalExposureDetails || "")
         .split("\n")
-        .find((line) => line.startsWith(field.label + ": "))
-        ?.slice(field.label.length + 2) ||
+        .find(
+          (line) =>
+            line.startsWith(field.label + ": ") ||
+            (field.key === "pepRole" && line.startsWith("Cargo ou função: ")),
+        )
+        ?.split(": ")
+        .slice(1)
+        .join(": ") ||
         "");
   }
   return result;
