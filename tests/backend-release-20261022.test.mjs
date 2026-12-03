@@ -80,22 +80,24 @@ test("bank create and edit strip all obsolete holder fields at the HTTP boundary
     { context },
   );
   await mod.link((name) => {
-    const values = name.includes("clientBankCatalog")
-      ? { readBankCatalog: () => {} }
-      : {
-          clientApi: {
-            post: async (path, data) => {
-              calls.push({ path, data });
-              return { data: { data: {} } };
+    const values = name.includes("accountPreferenceEvents")
+      ? { publishAccountPreferences: () => {} }
+      : name.includes("clientBankCatalog")
+        ? { readBankCatalog: () => {} }
+        : {
+            clientApi: {
+              post: async (path, data) => {
+                calls.push({ path, data });
+                return { data: { data: {} } };
+              },
+              patch: async (path, data) => {
+                calls.push({ path, data });
+                return { data: { data: {} } };
+              },
             },
-            patch: async (path, data) => {
-              calls.push({ path, data });
-              return { data: { data: {} } };
-            },
-          },
-          captureClientSession: () => 0,
-          assertClientSessionCurrent: () => {},
-        };
+            captureClientSession: () => 0,
+            assertClientSessionCurrent: () => {},
+          };
     return new vm.SyntheticModule(
       Object.keys(values),
       function () {

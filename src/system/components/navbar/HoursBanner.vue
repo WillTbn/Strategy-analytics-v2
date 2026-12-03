@@ -13,23 +13,27 @@
   </div>
 </template>
 <script setup>
-import { computed, onScopeDispose, ref } from "vue";
-import { storeToRefs } from "pinia";
-import { useStoreLayout } from "src/stores/layoutStore";
-const { system, optionsTimeZone } = storeToRefs(useStoreLayout());
+import { computed, onMounted, onScopeDispose, ref } from "vue";
+import { getClientPreferences } from "src/services/clientProfileService";
+import { subscribeAccountPreferences } from "src/services/accountPreferenceEvents";
+import { accountTimeZone } from "src/services/accountTimeZone";
+const preferredZone = ref(null);
+onScopeDispose(
+  subscribeAccountPreferences((preferences) => {
+    preferredZone.value = preferences.timeZoneId;
+  }),
+);
+onMounted(() =>
+  getClientPreferences().catch(() => {
+    /* Preference errors remain in their own section. */
+  }),
+);
 const now = ref(new Date());
 const timer = setInterval(() => {
   now.value = new Date();
 }, 1000);
 onScopeDispose(() => clearInterval(timer));
-const zone = computed(
-  () =>
-    optionsTimeZone.value.find(
-      (item) =>
-        item.label === system.value.time_zone ||
-        item.value === system.value.time_zone,
-    )?.value || "America/Sao_Paulo",
-);
+const zone = computed(() => accountTimeZone(preferredZone.value));
 const timeLabel = computed(() =>
   new Intl.DateTimeFormat("pt-BR", {
     timeZone: zone.value,

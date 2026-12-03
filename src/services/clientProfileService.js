@@ -1,3 +1,4 @@
+import { publishAccountPreferences } from "./accountPreferenceEvents.js";
 import {
   clientApi,
   captureClientSession,
@@ -20,12 +21,23 @@ export async function updateClientProfile(profile) {
   return unwrap(await clientApi.patch("/api/v1/client/profile", profile));
 }
 export async function getClientPreferences() {
-  return unwrap(await clientApi.get("/api/v1/client/profile/preferences"));
+  const session = captureClientSession();
+  const value = unwrap(
+    await clientApi.get("/api/v1/client/profile/preferences"),
+  );
+  assertClientSessionCurrent(session);
+  publishAccountPreferences(value);
+  return value;
 }
 export async function updateClientPreferences(preferences) {
-  return unwrap(
+  const session = captureClientSession();
+  const value = unwrap(
     await clientApi.patch("/api/v1/client/profile/preferences", preferences),
   );
+  assertClientSessionCurrent(session);
+  if (value && Object.hasOwn(value, "timeZoneId"))
+    publishAccountPreferences(value);
+  return value;
 }
 export async function getPreferenceCatalog() {
   return unwrap(await clientApi.get("/api/v1/preferences/catalog"));

@@ -1,3 +1,7 @@
+import {
+  activeProfileContacts,
+  secondaryProfilePhone,
+} from "./profileContact.js";
 import { preservedPepFields } from "./registrationPep.js";
 import { validBirthDate } from "./registrationPersonal.js";
 import { normalizePhoneNumber } from "./phoneVerification.js";
@@ -26,7 +30,7 @@ export const currentProfilePatch = (profile) => ({
       "isPrimary",
     ]),
   ),
-  contacts: (profile.contacts || []).map((value) =>
+  contacts: activeProfileContacts(profile.contacts).map((value) =>
     pick(value, ["id", "kind", "value", "isPrimary"]),
   ),
   addresses: (profile.addresses || []).map((value) =>
@@ -65,7 +69,7 @@ export const currentProfilePatch = (profile) => ({
 });
 export function basicProfileDraft(profile, summary = {}) {
   const primary = (kind) => {
-    const contacts = (profile.contacts || []).filter(
+    const contacts = activeProfileContacts(profile.contacts).filter(
       (c) => c.kind === kind && c.isPrimary,
     );
     if (
@@ -90,8 +94,7 @@ export function basicProfileDraft(profile, summary = {}) {
     birthDate: profile.birthDate || "",
     email: primary("Email"),
     phone: primary("MobilePhone"),
-    secondaryPhone:
-      profile.contacts?.find((c) => c.kind === "SecondaryPhone")?.value || "",
+    secondaryPhone: secondaryProfilePhone(profile) || "",
     motherName: p.motherName || "",
     fatherName: p.fatherName || "",
   };
@@ -114,7 +117,7 @@ export function basicProfilePatch(profile, draft, { today = new Date() } = {}) {
     throw new Error(
       "O cadastro não possui um nome principal válido para atualização.",
     );
-  const contacts = (profile.contacts || []).map(
+  const contacts = activeProfileContacts(profile.contacts).map(
     ({ id, kind, value, isPrimary }) => ({ id, kind, value, isPrimary }),
   );
   const changeContact = (kind, value) => {
@@ -172,7 +175,9 @@ export function basicProfilePatch(profile, draft, { today = new Date() } = {}) {
     ...Object.fromEntries(
       ["gender", "maritalStatus", "motherName", "fatherName"].map((key) => [
         key,
-        nullable(draft[key]),
+        ["motherName", "fatherName"].includes(key)
+          ? String(draft[key] || "").trim()
+          : nullable(draft[key]),
       ]),
     ),
   };

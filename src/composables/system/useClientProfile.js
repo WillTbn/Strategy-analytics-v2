@@ -1,3 +1,4 @@
+import { secondaryProfilePhone } from "src/services/profileContact";
 import { computed, onScopeDispose, reactive } from "vue";
 import {
   getClientProfileSummary,
@@ -70,9 +71,7 @@ export default function useClientProfile({ full = false } = {}) {
     return {
       ...data,
       secondaryMobilePhone: (() => {
-        const value = profile.contacts?.find(
-          (contact) => contact.kind === "SecondaryPhone",
-        )?.value;
+        const value = secondaryProfilePhone(profile);
         return value ? "••••" + String(value).slice(-4) : null;
       })(),
       submission: status.submission,
