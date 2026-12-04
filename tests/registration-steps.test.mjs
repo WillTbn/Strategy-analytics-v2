@@ -13,6 +13,7 @@ const valid = () => ({
   name: "Éric",
   email: " qa@example.com ",
   residence: "br",
+  phoneNumber: "+5511987654321",
   password: "password8",
   confirmation: "password8",
   accepted: true,
@@ -26,6 +27,7 @@ test("step one requires only the Figma fields and optional referral may stay bla
     "email",
     "name",
     "password",
+    "phoneNumber",
     "residence",
   ]);
   assert.ok(!("referralCode" in errors));
@@ -79,7 +81,9 @@ test("registration screens ship in homologation builds and preserve the existing
     const context = vm.createContext({ process: { env: { DEV: dev } } });
     const module = new vm.SourceTextModule(source, {
       context,
-      initializeImportMeta(meta) { meta.env = { DEV: dev }; },
+      initializeImportMeta(meta) {
+        meta.env = { DEV: dev };
+      },
     });
     await module.link(() => {
       throw new Error("No eager route imports expected");

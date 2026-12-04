@@ -66,6 +66,7 @@ const submit = async (form) => {
     const result = await register(payload, attempt.key);
     if (!active) return;
     if (!result?.accepted) throw new Error("Cadastro não aceito.");
+    registrationContext.phoneNumber = form.phoneNumber.replace(/[\s().-]/g, "");
     registrationContext.email = payload.email;
     registrationContext.accountEmail = payload.email;
     registrationContext.residence = form.residence;

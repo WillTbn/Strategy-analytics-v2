@@ -6,7 +6,12 @@
   >
     <h2 id="preferences-title">Preferências</h2>
     <navbar-setting />
-    <theme-setting />
+    <theme-setting
+      :model-value="state.values.theme || ''"
+      :catalog="state.catalog.themes || []"
+      :disabled="!state.ready || state.loading || state.saving"
+      @change="changePreference('theme', $event)"
+    />
     <coin-setting
       :values="state.values"
       :catalog="state.catalog"
@@ -28,7 +33,9 @@
 </template>
 
 <script setup>
-import { onMounted, onBeforeUnmount, reactive } from "vue";
+import { onMounted, onBeforeUnmount, reactive, watch } from "vue";
+import { useStoreLayout } from "src/stores/layoutStore";
+import useStorage from "src/composables/system/useStorage";
 import NavbarSetting from "src/system/components/setting/NavbarSetting.vue";
 import ThemeSetting from "src/system/components/setting/ThemeSetting.vue";
 import CoinSetting from "src/system/components/setting/CoinSetting.vue";
@@ -70,6 +77,22 @@ const changePreference = async (field, value) => {
   if (await editor.select(field, value))
     successNotify("Preferências atualizadas.");
 };
+const layout = useStoreLayout(),
+  storage = useStorage();
+watch(
+  () => state.values.theme,
+  (value) => {
+    const name = {
+      Horizonte: "bg-simulator",
+      Grafite: "bg-theme-2",
+      Aurora: "bg-theme-3",
+    }[value];
+    if (name) {
+      layout.setSystemTheme(name);
+      storage.setSystemTheme();
+    }
+  },
+);
 onMounted(editor.load);
 onBeforeUnmount(editor.dispose);
 </script>

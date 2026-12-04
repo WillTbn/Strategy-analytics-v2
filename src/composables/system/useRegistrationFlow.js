@@ -71,6 +71,7 @@ import { newRegistrationTrustedContacts } from "src/services/registrationTrusted
 import { newRegistrationDocuments } from "src/services/registrationDocuments";
 export const registrationContext = reactive({
   email: "",
+  phoneNumber: "",
   residence: "",
   accountEmail: "",
   catalog: {},

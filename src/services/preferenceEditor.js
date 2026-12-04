@@ -1,10 +1,12 @@
 const editableFields = new Set([
+  "theme",
   "primaryCurrencyCode",
   "secondaryCurrencyCode",
   "languageCode",
   "timeZoneId",
 ]);
 const catalogKeys = {
+  theme: "themes",
   primaryCurrencyCode: "currencies",
   secondaryCurrencyCode: "currencies",
   languageCode: "languages",
@@ -94,6 +96,8 @@ export function createPreferenceEditor({
   const select = async (field, value) => {
     if (
       !active ||
+      (field === "theme" &&
+        !["Horizonte", "Grafite", "Aurora"].includes(value)) ||
       !state.ready ||
       !isSessionCurrent(loadedSession) ||
       state.loading ||

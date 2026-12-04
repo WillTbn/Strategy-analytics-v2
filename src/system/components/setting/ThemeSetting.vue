@@ -1,10 +1,21 @@
 <template>
   <div class="theme-setting">
     <p>Tema</p>
-    <theme-options />
+    <theme-options
+      :model-value="modelValue"
+      :catalog="catalog"
+      :disabled="disabled"
+      @change="$emit('change', $event)"
+    />
   </div>
 </template>
 <script setup>
+defineProps({
+  modelValue: { type: String, default: undefined },
+  catalog: { type: Array, default: null },
+  disabled: Boolean,
+});
+defineEmits(["change"]);
 import ThemeOptions from "./ThemeOptions.vue";
 </script>
 <style scoped>

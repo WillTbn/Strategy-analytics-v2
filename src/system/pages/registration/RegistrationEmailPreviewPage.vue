@@ -1,9 +1,11 @@
 <template>
   <div>
     <aside v-if="notice" class="preview-note" role="status">{{ notice }}</aside>
-    <registration-shell :step="2" title="Confirmar e-mail"
+    <registration-shell :step="2" title="Confirmar e-mail e celular"
       ><registration-email-step
         :email="registrationContext.email || pendingEmail"
+        :phone-number="registrationContext.phoneNumber"
+        :activate-phone="activatePhone"
         @back="back"
         @confirmed="confirmed"
     /></registration-shell>
@@ -28,12 +30,29 @@ const back = () => {
   registrationCredentials.password = "";
   router.push("/cadastro/etapa-1");
 };
+const phoneAuthenticated = ref(false);
+const activatePhone = async () => {
+  if (phoneAuthenticated.value) return true;
+  const password = registrationCredentials.password;
+  if (!password) return false;
+  phoneAuthenticated.value =
+    (await auth(
+      { person: registrationContext.email || pendingEmail.value, password },
+      { path: "/cadastro/etapa-2" },
+    )) === true;
+  if (phoneAuthenticated.value) registrationCredentials.password = "";
+  return phoneAuthenticated.value;
+};
 let finishLoading = () => {};
 onBeforeUnmount(() => finishLoading());
 const confirmed = async () => {
   const finish = beginRegistrationLoading("Abrindo seu cadastro…", 1);
   finishLoading = finish;
   try {
+    if (phoneAuthenticated.value) {
+      await router.push("/cadastro/etapa-3");
+      return;
+    }
     const password = registrationCredentials.password;
     registrationCredentials.password = "";
     if (password) {

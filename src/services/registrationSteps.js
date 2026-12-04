@@ -1,3 +1,4 @@
+import { parsePhoneNumberFromString } from "libphonenumber-js/min";
 // Internal presentation keys only: these are not country IDs or HTTP enum values.
 export const residenceChoices = [
   { key: "br", label: "🇧🇷 Brasil" },
@@ -30,6 +31,7 @@ export function newRegistrationAccount() {
   return {
     name: "",
     email: "",
+    phoneNumber: "",
     residence: "",
     password: "",
     confirmation: "",
@@ -44,6 +46,16 @@ export function validateRegistrationAccount(value) {
     errors.name = "Informe seu nome completo.";
   const email = String(value.email || "").trim();
   if (!/^\S+@\S+\.\S+$/.test(email)) errors.email = "Informe um e-mail válido.";
+  const phone = parsePhoneNumberFromString(
+    String(value.phoneNumber || "").replace(/[\s().-]/g, ""),
+  );
+  if (
+    !phone?.isValid() ||
+    !String(value.phoneNumber || "")
+      .trim()
+      .startsWith("+")
+  )
+    errors.phoneNumber = "Informe um celular válido com código do país e DDD.";
   if (!residenceChoices.some((choice) => choice.key === value.residence))
     errors.residence = "Selecione onde você mora.";
   if (!String(value.password || "").trim() || value.password.length < 8)

@@ -16,33 +16,47 @@
         :error="!!errors.name"
         :error-message="errors.name"
     /></label-field>
-    <label-field label-input="E-mail"
-      ><q-input
-        v-model="form.email"
-        @update:model-value="emit('email-change')"
-        v-bind="fieldStyle"
-        aria-label="E-mail"
-        placeholder="seu@email.com"
-        type="email"
-        autocomplete="email"
-        :disable="busy"
-        :error="emailConfirmed || !!errors.email"
-        :error-message="errors.email"
-        ><template v-if="emailConfirmed" #error
-          ><span role="alert"
-            >Este e-mail já tem uma conta confirmada.
-            <router-link :to="{ name: 'login' }"
-              >Entre na sua conta</router-link
-            >
-            ou use Esqueci minha senha</span
-          ></template
-        ></q-input
-      ></label-field
-    >
+    <div class="registration-account__contacts">
+      <label-field label-input="E-mail"
+        ><q-input
+          v-model="form.email"
+          @update:model-value="emit('email-change')"
+          v-bind="fieldStyle"
+          aria-label="E-mail"
+          placeholder="seu@email.com"
+          type="email"
+          autocomplete="email"
+          :disable="busy"
+          :error="emailConfirmed || !!errors.email"
+          :error-message="errors.email"
+          ><template v-if="emailConfirmed" #error
+            ><span role="alert"
+              >Este e-mail já tem uma conta confirmada.
+              <router-link :to="{ name: 'login' }"
+                >Entre na sua conta</router-link
+              >
+              ou use Esqueci minha senha</span
+            ></template
+          ></q-input
+        ></label-field
+      >
+      <label-field label-input="Celular"
+        ><q-input
+          v-model="form.phoneNumber"
+          v-bind="fieldStyle"
+          aria-label="Celular"
+          placeholder="+55 (11) 90000-0000"
+          type="tel"
+          autocomplete="tel"
+          :disable="busy"
+          :error="!!errors.phoneNumber"
+          :error-message="errors.phoneNumber"
+      /></label-field>
+    </div>
     <div class="registration-account__residence">
       <p id="residence-label">País de residência</p>
       <p class="registration-account__help">
-        Escolha onde você mora. Isso define os campos da etapa 4.
+        Escolha onde você mora. Isso define os campos da etapa 5.
       </p>
       <div
         class="registration-account__countries"
@@ -432,6 +446,20 @@ button:disabled {
   }
   .registration-account :deep(.q-field__native) {
     font-size: 16px;
+  }
+}
+</style>
+
+<style scoped>
+.registration-account__contacts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+@media (max-width: 600px) {
+  .registration-account__contacts {
+    grid-template-columns: 1fr;
+    gap: 24px;
   }
 }
 </style>

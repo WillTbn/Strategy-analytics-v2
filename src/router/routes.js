@@ -412,5 +412,16 @@ routes.splice(
       ),
   },
 );
-if (import.meta.env.DEV) routes.unshift({path:'/dev/visual-revalidation',name:'QA visual',component:()=>import('../dev/VisualRevalidation.vue')});
+if (import.meta.env.DEV)
+  routes.unshift(
+    {
+      path: "/dev/qa-eric-04",
+      component: () => import("../dev/EricDecemberVisual.vue"),
+    },
+    {
+      path: "/dev/visual-revalidation",
+      name: "QA visual",
+      component: () => import("../dev/VisualRevalidation.vue"),
+    },
+  );
 export default routes;
