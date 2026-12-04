@@ -124,6 +124,7 @@ export const clientBankAccountPayload = (account) =>
       "pixKey",
       "pixKeyType",
       "isPrimary",
+      ...(Object.hasOwn(account, "currencyId") ? ["currencyId"] : []),
     ].map((key) => [key, account[key] ?? (key === "isPrimary" ? false : null)]),
   );
 export async function createClientBankAccount(account) {
