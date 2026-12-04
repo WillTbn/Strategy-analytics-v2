@@ -100,7 +100,9 @@
             v-model.trim="form.branch"
             outlined
             dense
-            :rules="requiredRules"
+            :rules="branchRules"
+            maxlength="4"
+            inputmode="numeric"
             aria-label="Agência"
         /></label-form>
         <label-form text-label="Conta Corrente"
@@ -113,7 +115,8 @@
             :hint="
               editingId ? 'Redigite a conta para confirmar a alteração.' : ''
             "
-            :rules="requiredRules"
+            :rules="accountRules"
+            maxlength="14"
             aria-label="Conta Corrente"
         /></label-form>
         <label-form text-label="Moeda"
@@ -294,6 +297,20 @@ const form = reactive(empty()),
 const requiredRules = [
   (v) => Boolean(String(v || "").trim()) || "Campo obrigatório",
 ];
+const branchRules = [
+  (value) =>
+    /^\d{4}$/.test(String(value || "")) ||
+    "Informe uma agência com quatro dígitos.",
+];
+const accountRules = [
+  (value) => {
+    const text = String(value || "");
+    return (
+      (/^\d+(?:-[0-9Xx])?$/.test(text) && text.replace("-", "").length <= 13) ||
+      "Informe a conta numérica e, se houver, o dígito (número ou X), com até 13 caracteres."
+    );
+  },
+];
 const collection = (v) => (Array.isArray(v) ? v : v?.data || v?.items || []);
 const bankOptions = computed(() =>
   banks.value.map((b) => ({
@@ -417,7 +434,7 @@ const save = async () => {
       accountType: form.accountType,
       isPrimary: form.isPrimary,
       ...(digits ? { accountNumber: digits[1], accountDigit: digits[2] } : {}),
-      accountDigit: digits?.[2] || form.accountDigit || null,
+      accountDigit: digits?.[2]?.toUpperCase() || null,
       pixKey: form.pixKey || null,
       pixKeyType,
     };
