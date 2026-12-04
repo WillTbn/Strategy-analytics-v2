@@ -12,6 +12,8 @@ export function maskedConfirmationEmail(value) {
 // The caller supplies the existing HTTP services; tests/previews never need a network.
 export function createEmailConfirmation({
   initialEmail = "",
+  requirePhoneCode = false,
+  initialCooldown = 0,
   confirmEmail,
   requestEmailConfirmation,
   clock = {
@@ -21,7 +23,9 @@ export function createEmailConfirmation({
   },
 }) {
   const email = ref(initialEmail),
-    code = ref("");
+    code = ref(""),
+    phoneCode = ref(""),
+    phoneCodeError = ref("");
   const confirming = ref(false),
     sending = ref(false),
     confirmed = ref(false);
@@ -58,6 +62,8 @@ export function createEmailConfirmation({
     remaining.value = 0;
     blocked.value = false;
     code.value = "";
+    phoneCode.value = "";
+    phoneCodeError.value = "";
     codeError.value = "";
     error.value = "";
     notice.value = "";
@@ -99,6 +105,10 @@ export function createEmailConfirmation({
       codeError.value = "Informe o código recebido.";
       return false;
     }
+    if (requirePhoneCode && !phoneCode.value.trim()) {
+      phoneCodeError.value = "Informe o código recebido por SMS.";
+      return false;
+    }
     const operation = generation,
       address = email.value.trim(),
       submittedCode = code.value;
@@ -106,12 +116,18 @@ export function createEmailConfirmation({
     error.value = "";
     notice.value = "";
     codeError.value = "";
+    phoneCodeError.value = "";
     try {
-      const result = await confirmEmail(address, submittedCode);
+      const result = await confirmEmail(
+        address,
+        submittedCode,
+        ...(requirePhoneCode ? [phoneCode.value.trim()] : []),
+      );
       if (!current(operation, address)) return false;
       if (result?.succeeded === true) {
         confirmed.value = true;
         code.value = "";
+        phoneCode.value = "";
         stopTimer();
         remaining.value = 0;
         blocked.value = false;
@@ -120,11 +136,21 @@ export function createEmailConfirmation({
       error.value =
         "Não foi possível confirmar. Confira o código ou solicite outro.";
     } catch (failure) {
-      if (current(operation, address))
+      if (current(operation, address)) {
+        if (
+          String(failure?.response?.data?.errors?.[0]?.code || "").startsWith(
+            "phone_verification",
+          )
+        )
+          phoneCodeError.value = identityErrorMessage(
+            failure,
+            "Confira o código recebido por SMS.",
+          );
         handleError(
           failure,
-          "Não foi possível confirmar o e-mail. Confira os dados e tente novamente.",
+          "Não foi possível confirmar. Confira os códigos e tente novamente.",
         );
+      }
     } finally {
       if (current(operation, address)) confirming.value = false;
     }
@@ -149,6 +175,8 @@ export function createEmailConfirmation({
       if (!current(operation, address)) return false;
       if (result?.accepted === true) {
         code.value = "";
+        phoneCode.value = "";
+        phoneCodeError.value = "";
         codeError.value = "";
         notice.value =
           "Solicitação aceita. Verifique sua caixa de entrada e o spam.";
@@ -174,12 +202,16 @@ export function createEmailConfirmation({
     stopWatching();
     stopTimer();
     code.value = "";
+    phoneCode.value = "";
     email.value = "";
     confirming.value = false;
     sending.value = false;
   };
+  if (initialCooldown > 0) cooldown(initialCooldown);
   return {
     email,
+    phoneCode,
+    phoneCodeError,
     code,
     confirming,
     sending,

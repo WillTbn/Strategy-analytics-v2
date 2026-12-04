@@ -5,7 +5,6 @@
       ><registration-email-step
         :email="registrationContext.email || pendingEmail"
         :phone-number="registrationContext.phoneNumber"
-        :activate-phone="activatePhone"
         @back="back"
         @confirmed="confirmed"
     /></registration-shell>
@@ -30,29 +29,12 @@ const back = () => {
   registrationCredentials.password = "";
   router.push("/cadastro/etapa-1");
 };
-const phoneAuthenticated = ref(false);
-const activatePhone = async () => {
-  if (phoneAuthenticated.value) return true;
-  const password = registrationCredentials.password;
-  if (!password) return false;
-  phoneAuthenticated.value =
-    (await auth(
-      { person: registrationContext.email || pendingEmail.value, password },
-      { path: "/cadastro/etapa-2" },
-    )) === true;
-  if (phoneAuthenticated.value) registrationCredentials.password = "";
-  return phoneAuthenticated.value;
-};
 let finishLoading = () => {};
 onBeforeUnmount(() => finishLoading());
 const confirmed = async () => {
   const finish = beginRegistrationLoading("Abrindo seu cadastro…", 1);
   finishLoading = finish;
   try {
-    if (phoneAuthenticated.value) {
-      await router.push("/cadastro/etapa-3");
-      return;
-    }
     const password = registrationCredentials.password;
     registrationCredentials.password = "";
     if (password) {
@@ -66,7 +48,8 @@ const confirmed = async () => {
           query: { next: "/cadastro/etapa-3" },
         });
     } else {
-      notice.value = "E-mail confirmado. Entre na sua conta para continuar.";
+      notice.value =
+        "E-mail e celular confirmados. Entre na sua conta para continuar.";
       await router.push({
         name: "login",
         query: { next: "/cadastro/etapa-3" },

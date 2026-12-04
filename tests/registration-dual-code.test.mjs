@@ -16,21 +16,25 @@ async function harness() {
     events = [],
     calls = [];
   const transport = {
-    confirmEmail: async (_email, code) => ({ succeeded: code === "EMAILQA" }),
-    requestEmailConfirmation: async () => ({ accepted: true }),
-    requestPhoneVerification: async () => {
-      calls.push("send");
-      return { accepted: true };
+    confirmEmail: async (_email, code, phoneCode) => {
+      calls.push(["confirm", code, phoneCode]);
+      if (phoneCode !== "123456")
+        throw {
+          response: {
+            status: 400,
+            data: { errors: [{ code: "phone_verification_invalid" }] },
+          },
+        };
+      return { succeeded: code === "EMAILQA" };
     },
-    confirmPhoneVerification: async (_phone, code) => {
-      calls.push("confirm");
-      return { succeeded: code === "123456" };
+    requestEmailConfirmation: async () => {
+      calls.push(["resend"]);
+      return { accepted: true };
     },
   };
   const props = {
     email: "qa@example.test",
     phoneNumber: "+5511987654321",
-    activatePhone: async () => true,
     transport,
   };
   const { descriptor } = parse(
@@ -63,7 +67,18 @@ async function harness() {
     },
     "src/Utils/ViewInput": { inputWhite: {} },
     "src/services/emailConfirmation": {
-      createEmailConfirmation,
+      createEmailConfirmation: (options) =>
+        createEmailConfirmation({
+          ...options,
+          clock: {
+            now: () => now,
+            setInterval: (fn) => {
+              tick = fn;
+              return 1;
+            },
+            clearInterval() {},
+          },
+        }),
       maskedConfirmationEmail,
     },
     "src/services/phoneVerification": { verificationCountdown },
@@ -102,40 +117,38 @@ async function harness() {
     },
   };
 }
-test("email confirmation cannot complete registration until SMS succeeds, invalid SMS preserves retry", async () => {
+test("registration sends both codes in one anonymous confirmation; invalid SMS preserves correction", async () => {
   const { h, events, calls, stop } = await harness();
   h.code.value = "EMAILQA";
   await h.confirm();
-  assert.equal(h.smsSent.value, true);
-  assert.equal(events.length, 0);
-  assert.equal(h.countdown.value, 60);
-  h.smsCode.value = "bad";
+  assert.equal(calls.length, 0);
+  assert.ok(h.phoneCodeError.value);
+  h.phoneCode.value = "bad";
   await h.confirm();
-  assert.ok(h.smsError.value);
+  assert.ok(h.phoneCodeError.value);
   assert.equal(events.length, 0);
-  h.smsCode.value = "123456";
+  h.phoneCode.value = "123456";
   await h.confirm();
-  assert.equal(h.smsConfirmed.value, true);
+  assert.equal(h.confirmed.value, true);
   assert.deepEqual(events, [["confirmed"]]);
+  assert.deepEqual(calls.at(-1), ["confirm", "EMAILQA", "123456"]);
   await h.confirm();
-  assert.equal(calls.filter((c) => c === "confirm").length, 2);
+  assert.equal(calls.length, 2);
   stop();
 });
-test("SMS resend enforces one minute, permits retry afterwards and cleans up without storing codes", async () => {
+test("resend requests both codes once per minute and clears secret codes on exit", async () => {
   const { h, calls, advance, stop } = await harness();
-  h.code.value = "EMAILQA";
-  await h.confirm();
   await h.resendCodes();
-  assert.equal(calls.filter((c) => c === "send").length, 1);
+  assert.equal(calls.length, 0);
   advance(59000);
   assert.equal(h.countdown.value, 1);
   await h.resendCodes();
-  assert.equal(calls.filter((c) => c === "send").length, 1);
+  assert.equal(calls.length, 0);
   advance(1000);
   await h.resendCodes();
-  assert.equal(calls.filter((c) => c === "send").length, 2);
+  assert.deepEqual(calls, [["resend"]]);
   assert.equal(h.countdown.value, 60);
-  h.smsCode.value = "secret";
+  h.phoneCode.value = "secret";
   stop();
-  assert.equal(h.smsCode.value, "");
+  assert.equal(h.phoneCode.value, "");
 });

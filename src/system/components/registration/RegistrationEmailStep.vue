@@ -2,7 +2,7 @@
   <q-form class="registration-email" novalidate @submit="confirm">
     <p v-if="maskedEmail" class="registration-email__intro">
       Enviamos um código para {{ maskedEmail
-      }}<template v-if="smsSent">
+      }}<template v-if="maskedPhone">
         e outro por SMS para {{ maskedPhone }}</template
       >. Confira também a caixa de spam.
     </p>
@@ -16,7 +16,7 @@
       {{ notice }}
     </p>
     <p v-if="confirmed" class="registration-email__intro" role="status">
-      E-mail confirmado.
+      E-mail e celular confirmados.
     </p>
     <div class="registration-email__codes">
       <label-field
@@ -39,19 +39,16 @@
       </label-field>
       <label-field class="registration-email__code" label-input="Código do SMS"
         ><q-input
-          v-model.trim="smsCode"
+          v-model.trim="phoneCode"
           v-bind="fieldStyle"
           aria-label="Código do SMS"
           autocomplete="one-time-code"
           placeholder="000000"
-          :disable="busy || smsBusy || !smsSent || smsConfirmed"
-          :error="!!smsError"
-          :error-message="smsError"
+          :disable="busy || confirmed || !maskedEmail"
+          :error="!!phoneCodeError"
+          :error-message="phoneCodeError"
       /></label-field>
     </div>
-    <p v-if="smsNotice" class="registration-email__intro" role="status">
-      {{ smsNotice }}
-    </p>
     <div>
       <q-btn
         flat
@@ -63,9 +60,7 @@
             : 'Solicitar novos códigos'
         "
         :loading="sending"
-        :disable="
-          busy || smsBusy || smsConfirmed || !maskedEmail || countdown > 0
-        "
+        :disable="busy || confirmed || !maskedEmail || countdown > 0"
         @click="resendCodes"
       />
     </div>
@@ -75,7 +70,7 @@
         no-caps
         class="registration-email__link"
         label="Voltar"
-        :disable="busy || smsBusy"
+        :disable="busy"
         @click="back"
       />
       <q-btn
@@ -85,11 +80,7 @@
         class="registration-email__submit"
         :loading="confirming"
         :disable="
-          busy ||
-          smsBusy ||
-          smsConfirmed ||
-          !maskedEmail ||
-          (blocked && remaining > 0)
+          busy || confirmed || !maskedEmail || (blocked && remaining > 0)
         "
         ><span class="registration-email__icon"
           ><img src="/system/icons/auth/enter.svg" alt="" /></span
@@ -107,8 +98,6 @@ import { inputWhite } from "src/Utils/ViewInput";
 import {
   confirmEmail,
   requestEmailConfirmation,
-  requestPhoneVerification,
-  confirmPhoneVerification,
 } from "src/services/clientAccountService";
 import {
   createEmailConfirmation,
@@ -118,16 +107,19 @@ const props = defineProps({
   email: { type: String, default: "" },
   transport: { type: Object, default: undefined },
   phoneNumber: { type: String, default: "" },
-  activatePhone: { type: Function, default: null },
 });
 const emit = defineEmits(["back", "confirmed"]);
 const confirmation = createEmailConfirmation({
   initialEmail: props.email,
+  requirePhoneCode: true,
+  initialCooldown: 60,
   ...(props.transport || { confirmEmail, requestEmailConfirmation }),
 });
 const {
   email: confirmationAddress,
   code,
+  phoneCode,
+  phoneCodeError,
   confirming,
   sending,
   confirmed,
@@ -137,7 +129,6 @@ const {
   remaining,
   blocked,
   busy,
-  resend,
 } = confirmation;
 watch(
   () => props.email,
@@ -148,6 +139,11 @@ watch(
 const maskedEmail = computed(() =>
   maskedConfirmationEmail(confirmationAddress.value),
 );
+const maskedPhone = computed(() =>
+  props.phoneNumber
+    ? "•••••-" + props.phoneNumber.replace(/\D/g, "").slice(-4)
+    : "seu celular cadastrado",
+);
 const codeInput = ref(null);
 const fieldStyle = {
   ...inputWhite,
@@ -156,134 +152,32 @@ const fieldStyle = {
   "hide-bottom-space": true,
   "no-error-icon": true,
 };
-let finishLoading = () => {};
-const smsCode = ref(""),
-  smsError = ref(""),
-  smsNotice = ref(""),
-  smsBusy = ref(false),
-  smsSent = ref(false),
-  smsConfirmed = ref(false),
-  smsRemaining = ref(60);
-const countdown = computed(() => Math.max(remaining.value, smsRemaining.value));
-const maskedPhone = computed(() =>
-  props.phoneNumber
-    ? "•••••-" + props.phoneNumber.replace(/\D/g, "").slice(-4)
-    : "",
-);
-let deadline = Date.now() + 60000,
+const countdown = remaining;
+let finishLoading = () => {},
   alive = true;
-const timer = setInterval(
-  () =>
-    (smsRemaining.value = Math.max(
-      0,
-      Math.ceil((deadline - Date.now()) / 1000),
-    )),
-  1000,
-);
-const cooldown = () => {
-  deadline = Date.now() + 60000;
-  smsRemaining.value = 60;
-};
-async function sendSms() {
-  smsError.value = "";
-  if (!props.phoneNumber) {
-    smsError.value =
-      "Celular do cadastro indisponível. Volte à etapa anterior.";
-    return false;
-  }
-  if (!props.activatePhone) {
-    smsError.value = "Confirmação de celular indisponível neste fluxo.";
-    return false;
-  }
-  if (!(await props.activatePhone())) {
-    smsError.value = "Entre novamente para confirmar o celular.";
-    return false;
-  }
-  const response = await (
-    props.transport?.requestPhoneVerification || requestPhoneVerification
-  )(props.phoneNumber);
-  if (!alive) return false;
-  if (response?.accepted !== true) throw Error("not accepted");
-  smsSent.value = true;
-  smsCode.value = "";
-  cooldown();
-  smsNotice.value = "Enviamos o código por SMS para " + maskedPhone.value + ".";
-  return true;
-}
-async function resendCodes() {
-  if (countdown.value || busy.value || smsBusy.value || smsConfirmed.value)
-    return;
-  smsBusy.value = true;
-  smsError.value = "";
-  try {
-    const outcomes = await Promise.allSettled([
-      !confirmed.value ? resend() : Promise.resolve(true),
-      confirmed.value ? sendSms() : Promise.resolve(false),
-    ]);
-    if (!alive) return;
-    if (outcomes.some((result) => result.status === "rejected"))
-      smsError.value = "Não foi possível enviar o SMS. Tente novamente.";
-    if (
-      outcomes.some(
-        (result) => result.status === "fulfilled" && result.value === true,
-      )
-    )
-      cooldown();
-  } finally {
-    if (alive) smsBusy.value = false;
-  }
-}
-const confirm = async () => {
-  if (busy.value || smsBusy.value || smsConfirmed.value) return;
+const resendCodes = () => confirmation.resend();
+async function confirm() {
+  if (busy.value || confirmed.value) return;
   const finish = beginRegistrationLoading("Confirmando e-mail e celular…", 1);
   finishLoading = finish;
   try {
-    if (!confirmed.value && !(await confirmation.confirm())) {
-      if (codeError.value) {
-        await nextTick();
-        codeInput.value?.focus();
-      }
-      return;
+    if (await confirmation.confirm()) {
+      if (alive) emit("confirmed");
+    } else if (alive && codeError.value) {
+      await nextTick();
+      codeInput.value?.focus();
     }
-    smsBusy.value = true;
-    smsError.value = "";
-    if (!smsSent.value) {
-      await sendSms();
-      return;
-    }
-    if (!smsCode.value) {
-      smsError.value = "Informe o código recebido por SMS.";
-      return;
-    }
-    const response = await (
-      props.transport?.confirmPhoneVerification || confirmPhoneVerification
-    )(props.phoneNumber, smsCode.value);
-    if (!alive) return;
-    smsCode.value = "";
-    if (response?.succeeded !== true) {
-      smsError.value =
-        "Código incorreto ou vencido. Confira o SMS ou solicite novos códigos.";
-      return;
-    }
-    smsConfirmed.value = true;
-    emit("confirmed");
-  } catch {
-    if (alive)
-      smsError.value =
-        "Não foi possível confirmar o celular. Seus dados foram mantidos; tente novamente.";
   } finally {
-    if (alive) smsBusy.value = false;
     finish();
   }
-};
-const back = () => {
+}
+function back() {
   code.value = "";
+  phoneCode.value = "";
   emit("back");
-};
+}
 onBeforeUnmount(() => {
   alive = false;
-  clearInterval(timer);
-  smsCode.value = "";
   finishLoading();
   confirmation.dispose();
 });

@@ -42,7 +42,9 @@ export async function getCurrentUser() {
  * @returns {Promise<object>}
  */
 export async function clientPing() {
-  const { data } = await clientApi.get("/api/v1/client/auth/ping", { timeout: 15000 });
+  const { data } = await clientApi.get("/api/v1/client/auth/ping", {
+    timeout: 15000,
+  });
   return data?.data ?? data;
 }
 
@@ -83,6 +85,15 @@ export function getApiErrorMessage(
     error?.response?.data?.errors?.[0]?.code ||
     "";
   if (characteristicErrors[code]) return characteristicErrors[code];
+  const bankErrors = {
+    "customers.bank_branch_invalid": "Informe uma agência com quatro dígitos.",
+    "customers.bank_account_number_invalid":
+      "Informe uma conta numérica com até 13 caracteres incluindo o dígito.",
+    "customers.bank_account_digit_invalid": "O dígito deve ser um número ou X.",
+    "transaction.bank_account_currency_mismatch":
+      "A moeda da operação deve ser a mesma da conta bancária.",
+  };
+  if (bankErrors[code]) return bankErrors[code];
   if (code === "bank_account.holder_identification_missing")
     return "Cadastre seu documento fiscal no perfil antes de salvar a conta bancária.";
   if (code === "onboarding.profile_locked_under_review")
