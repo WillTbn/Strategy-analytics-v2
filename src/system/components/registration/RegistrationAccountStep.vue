@@ -185,14 +185,14 @@
   </q-form>
 </template>
 <script setup>
-import { nextTick, onBeforeUnmount, reactive, ref, watch } from "vue";
+import { nextTick, onBeforeUnmount, ref, watch } from "vue";
 import LabelField from "src/system/components/form/LabelField.vue";
 import { inputWhite } from "src/Utils/ViewInput";
 import {
-  newRegistrationAccount,
   residenceChoices,
   validateRegistrationAccount,
 } from "src/services/registrationSteps";
+import { registrationAccountDraft } from "src/services/registrationAccountState";
 const props = defineProps({ busy: Boolean, emailConfirmed: Boolean });
 const emit = defineEmits([
   "validated",
@@ -200,8 +200,18 @@ const emit = defineEmits([
   "review-privacy",
   "email-change",
 ]);
-const form = reactive(newRegistrationAccount());
+const form = registrationAccountDraft;
 const errors = ref({});
+// Revalidate errors already shown as the user corrects the form; do not flag untouched fields.
+watch(form, () => {
+  if (!Object.keys(errors.value).length) return;
+  const current = validateRegistrationAccount(form);
+  errors.value = Object.fromEntries(
+    Object.keys(errors.value)
+      .filter((field) => current[field])
+      .map((field) => [field, current[field]]),
+  );
+});
 const formRef = ref(null);
 const fieldStyle = {
   ...inputWhite,

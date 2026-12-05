@@ -35,3 +35,29 @@ test("registration diagnostics retain technical IDs and discard secrets and free
     undefined,
   );
 });
+
+test("step-one HTTP diagnostics expose only safe route, status, codes and request IDs", () => {
+  const failure = registrationFailure(
+    {
+      config: {
+        url: "/api/v1/auth/register",
+        data: { email: "private", phoneNumber: "private", password: "secret" },
+      },
+      response: {
+        status: 503,
+        data: {
+          requestId: "safe-12345678",
+          errors: [{ code: "provider.unavailable", message: "private" }],
+        },
+      },
+    },
+    1,
+  );
+  assert.equal(failure.route, "/api/v1/auth/register");
+  assert.equal(failure.status, 503);
+  assert.equal(failure.step, 1);
+  assert.equal(failure.requestId, "safe-12345678");
+  assert.deepEqual(failure.codes, ["provider.unavailable"]);
+  assert.ok(!JSON.stringify(failure).includes("private"));
+  assert.ok(!JSON.stringify(failure).includes("secret"));
+});

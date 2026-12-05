@@ -26,6 +26,7 @@ import { useRouter } from "vue-router";
 import RegistrationShell from "src/system/components/registration/RegistrationShell.vue";
 import RegistrationAccountStep from "src/system/components/registration/RegistrationAccountStep.vue";
 import { register } from "src/services/clientAuthService";
+import { registrationFailure } from "src/services/registrationFailure";
 import {
   registrationPayload,
   identityErrorMessage,
@@ -76,6 +77,10 @@ const submit = async (form) => {
     await router.push("/cadastro/etapa-2");
   } catch (error) {
     if (!active) return;
+    console.warn(
+      "registration.failure",
+      JSON.stringify(registrationFailure(error, 1)),
+    );
     if (error.response?.status >= 400 && error.response.status < 500)
       attempt = null;
     if (

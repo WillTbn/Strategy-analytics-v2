@@ -4,6 +4,7 @@ const identifier = (value) =>
     ? value
     : undefined;
 const routes = new Set([
+  "/api/v1/auth/register",
   "/api/v1/client/profile",
   "/api/v1/client/profile/professional-profile",
   "/api/v1/client/profile/financial-profile",
