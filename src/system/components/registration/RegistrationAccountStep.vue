@@ -192,6 +192,7 @@ import {
   residenceChoices,
   validateRegistrationAccount,
 } from "src/services/registrationSteps";
+import { rememberRegistrationResidence } from "src/services/registrationResidence";
 import { registrationAccountDraft } from "src/services/registrationAccountState";
 const props = defineProps({ busy: Boolean, emailConfirmed: Boolean });
 const emit = defineEmits([
@@ -204,6 +205,7 @@ const form = registrationAccountDraft;
 const errors = ref({});
 // Revalidate errors already shown as the user corrects the form; do not flag untouched fields.
 watch(form, () => {
+  rememberRegistrationResidence(form.email, form.residence);
   if (!Object.keys(errors.value).length) return;
   const current = validateRegistrationAccount(form);
   errors.value = Object.fromEntries(

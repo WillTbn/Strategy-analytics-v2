@@ -1,3 +1,4 @@
+import { registrationResidenceCountry, clearRegistrationResidence } from "../src/services/registrationResidence.js";
 import { registrationFailure } from "../src/services/registrationFailure.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -75,6 +76,7 @@ async function harness({ allowWrites = false } = {}) {
     useRoute: () => ({ params: {}, query: {} }),
     getClientProfile: async () => { if (responses.profileRead) await responses.profileRead; return profile; },
     getPreferenceCatalog: async () => ({
+      countries: responses.countries || [],
       currencies: [
         { value: "BRL", label: "Real Brasileiro" },
         { value: "USD", label: "Dólar Americano" },
@@ -97,6 +99,8 @@ async function harness({ allowWrites = false } = {}) {
       );
     },
     registrationFailure,
+    registrationResidenceCountry: (profile, countries, context) => registrationResidenceCountry(profile, countries, context, () => responses.residence),
+    clearRegistrationResidence,
     getClientDocumentOverview: async () => {
       if (responses.documentOverview instanceof Error) throw responses.documentOverview;
       return responses.documentOverview || { sections: [] };
@@ -617,4 +621,19 @@ test("failed registration write closes feedback and restores usable buttons with
   assert.equal(flow.busy.value, false);
   assert.equal(h.destinations.length, 0);
   assert.equal(h.employmentDraft.value.occupation, "Atividade existente");
+});
+
+test("a recovered account restores its chosen residence before saving and lets the server default currencies", async () => {
+  const h = await harness({ allowWrites: true });
+  h.profile.contacts = [{kind:"Email",isPrimary:true,value:"qa@example.test"}];
+  h.profile.preferences.countryId = null;
+  h.profile.preferences.countryIsoCode = null;
+  h.responses.countries = [{isoCode:"BR", id:"BR-id"}];
+  h.responses.residence = "br";
+  const flow = await h.mount(4);
+  await flow.save();
+  assert.equal(h.writes[0].path, "/api/v1/client/profile/preferences");
+  assert.deepEqual(JSON.parse(JSON.stringify(h.writes[0].body)), {countryId:"BR-id"});
+  assert.equal(h.profile.preferences.countryId, "BR-id");
+  assert.equal(h.destinations.at(-1), "/cadastro/etapa-5");
 });

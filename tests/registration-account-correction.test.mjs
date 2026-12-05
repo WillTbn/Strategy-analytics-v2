@@ -4,6 +4,7 @@ import vm from "node:vm";
 import { readFileSync } from "node:fs";
 import { parse, compileScript } from "@vue/compiler-sfc";
 import * as vue from "vue";
+import { rememberRegistrationResidence } from "../src/services/registrationResidence.js";
 import * as steps from "../src/services/registrationSteps.js";
 import { registrationAccountDraft } from "../src/services/registrationAccountState.js";
 
@@ -28,13 +29,15 @@ async function harness(reset = true) {
               disposed.push(fn);
             },
           }
-        : name === "src/services/registrationAccountState"
-          ? { registrationAccountDraft }
-          : name === "src/services/registrationSteps"
-            ? steps
-            : name === "src/Utils/ViewInput"
-              ? { inputWhite: {} }
-              : { default: {} };
+        : name === "src/services/registrationResidence"
+          ? { rememberRegistrationResidence }
+          : name === "src/services/registrationAccountState"
+            ? { registrationAccountDraft }
+            : name === "src/services/registrationSteps"
+              ? steps
+              : name === "src/Utils/ViewInput"
+                ? { inputWhite: {} }
+                : { default: {} };
     return new vm.SyntheticModule(
       Object.keys(values),
       function () {

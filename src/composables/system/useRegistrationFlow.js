@@ -1,3 +1,7 @@
+import {
+  registrationResidenceCountry,
+  clearRegistrationResidence,
+} from "src/services/registrationResidence";
 import { hydrateRegistrationAddressDraft } from "src/services/registrationIntegration";
 import { beginRegistrationLoading } from "src/services/registrationLoading";
 import { registrationFailure } from "src/services/registrationFailure";
@@ -389,7 +393,7 @@ export function useRegistrationFlow(step) {
     try {
       if (!ready.value) await load();
       const session = captureClientSession();
-      const [profile, status] = await Promise.all([
+      let [profile, status] = await Promise.all([
         getClientProfile(),
         getOnboardingStatus(),
       ]);
@@ -408,41 +412,28 @@ export function useRegistrationFlow(step) {
         assertClientSessionCurrent(session);
         return registrationWrite(...args);
       };
-      if (step === 3) {
-        const iso = {
-          br: "BR",
-          us: "US",
-          ca: "CA",
-          jp: "JP",
-          cn: "CN",
-          au: "AU",
-        }[registrationContext.residence];
-        const email = profile.contacts?.find(
-          (c) => c.kind === "Email" && c.isPrimary,
-        )?.value;
-        if (
-          registrationContext.accountEmail === email &&
-          iso &&
-          !profile.preferences?.countryId
-        ) {
-          const country = catalog.value.countries?.find(
-              (c) => c.isoCode === iso,
-            ),
-            preferences = profile.preferences;
-          if (country && preferences)
-            await write("patch", "/api/v1/client/profile/preferences", {
-              ...Object.fromEntries(
-                [
-                  "primaryCurrencyCode",
-                  "secondaryCurrencyCode",
-                  "languageCode",
-                  "timeZoneId",
-                  "theme",
-                ].map((k) => [k, preferences[k]]),
-              ),
-              countryId: country.value,
-            });
+      if ([3, 4, 5].includes(step)) {
+        const country = registrationResidenceCountry(
+          profile,
+          catalog.value.countries,
+          registrationContext,
+        );
+        if (country) {
+          await write("patch", "/api/v1/client/profile/preferences", {
+            countryId: country.value,
+          });
+          assertClientSessionCurrent(session);
+          profile = await getClientProfile();
+          assertClientSessionCurrent(session);
         }
+        if (profile.preferences?.countryId) {
+          const email = profile.contacts?.find(
+            (item) => item.kind === "Email" && item.isPrimary,
+          )?.value;
+          clearRegistrationResidence(email);
+        }
+      }
+      if (step === 3) {
         await write(
           "patch",
           "/api/v1/client/profile",
