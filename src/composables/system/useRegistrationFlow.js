@@ -254,10 +254,18 @@ export function useRegistrationFlow(step) {
       });
       hydrated.add(3);
     }
+    const residenceCountry = registrationResidenceCountry(
+      profile,
+      catalog.value.countries,
+      registrationContext,
+    );
     const variant =
       route.params.variant ||
-      variantFor(profile.preferences?.countryIsoCode) ||
-      activeDocumentVariant.value;
+      variantFor(
+        profile.preferences?.countryIsoCode || residenceCountry?.isoCode,
+      ) ||
+      activeDocumentVariant.value ||
+      (step === 5 ? "br" : null);
     if (variant) {
       activeDocumentVariant.value = variant;
       documentDrafts[variant] ||= newRegistrationDocuments(variant);

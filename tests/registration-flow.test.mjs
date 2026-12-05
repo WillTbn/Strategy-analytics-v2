@@ -637,3 +637,15 @@ test("a recovered account restores its chosen residence before saving and lets t
   assert.equal(h.profile.preferences.countryId, "BR-id");
   assert.equal(h.destinations.at(-1), "/cadastro/etapa-5");
 });
+
+test("fresh document route initializes the displayed draft while residence is still missing", async () => {
+  const h = await harness();
+  h.profile.preferences.countryId = null;
+  h.profile.preferences.countryIsoCode = null;
+  const flow = await h.mount(5);
+  assert.equal(flow.ready.value, true);
+  assert.equal(h.activeDocumentVariant.value, "br");
+  assert.ok(h.documentDrafts.br);
+  assert.equal(h.documentDrafts.br.uploadMode, "FrontBack");
+  assert.equal(h.writes.length, 0);
+});
